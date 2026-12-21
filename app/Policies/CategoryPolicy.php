@@ -36,4 +36,12 @@ class CategoryPolicy
     {
         return $user->isOfficeStaff();
     }
+
+    /**
+     * Mehrfachlöschung von Kategorien ist dem Büroteam vorbehalten.
+     */
+    public function deleteAny(User $user): bool
+    {
+        return $user->isOfficeStaff();
+    }
 }

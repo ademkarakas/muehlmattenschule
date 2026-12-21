@@ -6,10 +6,33 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 #[Fillable(['key', 'value'])]
 class Setting extends Model
 {
+    /**
+     * Leert den Cache beim Speichern oder Löschen einer Einstellung.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (self $setting): void {
+            Cache::forget(self::cacheKey($setting->key));
+        });
+
+        static::deleted(function (self $setting): void {
+            Cache::forget(self::cacheKey($setting->key));
+        });
+    }
+
+    /**
+     * Erzeugt den Cache-Schlüssel für einen Einstellungseintrag.
+     */
+    public static function cacheKey(string $key): string
+    {
+        return "mms:setting:{$key}";
+    }
+
     /**
      * Attribute, die automatisch gecastet werden.
      *
@@ -23,13 +46,23 @@ class Setting extends Model
     }
 
     /**
-     * Liest einen Einstellungswert anhand des Schlüssels oder liefert den Standardwert.
+     * Liest einen Einstellungswert anhand des Schlüssels (gecacht) oder liefert den Standardwert.
      */
     public static function getValue(string $key, mixed $default = null): mixed
     {
-        $record = static::query()->where('key', $key)->first();
+        $sentinel = '__MMS_SETTING_MISSING__';
 
-        return $record !== null ? $record->value : $default;
+        $value = Cache::remember(
+            self::cacheKey($key),
+            now()->addMinutes(10),
+            static function () use ($key, $sentinel): mixed {
+                $record = static::query()->where('key', $key)->first();
+
+                return $record !== null ? $record->value : $sentinel;
+            }
+        );
+
+        return $value === $sentinel ? $default : $value;
     }
 
     /**
@@ -37,9 +70,13 @@ class Setting extends Model
      */
     public static function setValue(string $key, mixed $value): self
     {
-        return static::query()->updateOrCreate(
+        $setting = static::query()->updateOrCreate(
             ['key' => $key],
             ['value' => $value],
         );
+
+        Cache::forget(self::cacheKey($key));
+
+        return $setting;
     }
 }

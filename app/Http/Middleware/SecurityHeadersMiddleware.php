@@ -36,6 +36,10 @@ class SecurityHeadersMiddleware
             );
         }
 
+        if (! app()->environment('production') && ! $response->headers->has('X-Robots-Tag')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         if (! $response->headers->has('Content-Security-Policy')) {
             $response->headers->set('Content-Security-Policy', $this->buildContentSecurityPolicy($request));
         }

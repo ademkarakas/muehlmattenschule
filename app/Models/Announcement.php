@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\AnnouncementLevel;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,6 +32,14 @@ class Announcement extends Model
     {
         static::saving(function (self $announcement): void {
             $announcement->link_url = HtmlSanitizer::sanitizeUrl($announcement->link_url);
+        });
+
+        static::saved(function (): void {
+            HandleInertiaRequests::clearSharedCaches();
+        });
+
+        static::deleted(function (): void {
+            HandleInertiaRequests::clearSharedCaches();
         });
     }
 

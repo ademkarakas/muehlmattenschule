@@ -36,4 +36,12 @@ class PersonPolicy
     {
         return $user->isAdminOrLeadership();
     }
+
+    /**
+     * Mehrfachlöschung im Kollegium ist Administration und Schulleitung vorbehalten.
+     */
+    public function deleteAny(User $user): bool
+    {
+        return $user->isAdminOrLeadership();
+    }
 }

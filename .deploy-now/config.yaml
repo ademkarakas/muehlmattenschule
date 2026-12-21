@@ -1,0 +1,44 @@
+# IONOS Deploy Now – Produktionskonfiguration für Mühlmattenschule (Laravel 13 / PHP 8.3)
+# Hinweis: Falls IONOS Deploy Now beim Einrichten einen Projekt-Unterordner
+# `.deploy-now/<projektname>/config.yaml` anlegt, diese Konfiguration dort übernehmen.
+
+version: 1.0
+
+runtime:
+  php: "8.3"
+  document-root: public
+
+build:
+  commands:
+    - composer install --no-dev --optimize-autoloader --no-interaction
+    - npm ci && npm run build
+    - rm -f public/hot
+
+deploy:
+  force: false
+
+  bootstrap:
+    excludes:
+      - .env
+      - storage/app/public/**
+      - storage/app/backups/**
+      - storage/logs/**
+    post-deployment-remote-commands:
+      - php artisan migrate --force
+      - php artisan storage:link
+      - php artisan optimize
+      - php artisan filament:optimize
+
+  recurring:
+    excludes:
+      - .env
+      - storage/app/public/**
+      - storage/app/backups/**
+      - storage/logs/**
+      - storage/framework/sessions/**
+      - storage/framework/cache/**
+    post-deployment-remote-commands:
+      - php artisan migrate --force
+      - php artisan storage:link
+      - php artisan optimize
+      - php artisan filament:optimize

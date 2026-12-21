@@ -100,6 +100,20 @@ class HomeController extends Controller
             ])
             ->all();
 
+        $homeSeoOptions = [
+            'title' => $paginated->currentPage() > 1 ? "Startseite (Seite {$paginated->currentPage()})" : 'Startseite',
+            'description' => 'Willkommen an der Mühlmattenschule – Grundschule Freiburg-Hochdorf mit Benzhausen. Aktuelle Nachrichten, Klassenaktivitäten, Termine, Elternbriefe und Ganztagsbetreuung.',
+            'canonicalPath' => $paginated->currentPage() > 1 ? '/?page='.$paginated->currentPage() : '/',
+            'prevUrl' => $paginated->previousPageUrl(),
+            'nextUrl' => $paginated->nextPageUrl(),
+            'ogImage' => '/images/school/about-main.jpg',
+            'ogImageAlt' => 'Schulgebäude und Pausenhof der Mühlmattenschule Freiburg-Hochdorf',
+        ];
+
+        if ($paginated->currentPage() > 1) {
+            $homeSeoOptions['robots'] = 'noindex, follow';
+        }
+
         return Inertia::render('home', [
             'posts' => $posts,
             'postsPagination' => [
@@ -111,15 +125,7 @@ class HomeController extends Controller
             ],
             'upcomingEvents' => $upcomingEvents,
             'albums' => $albums,
-            'seo' => SeoData::make([
-                'title' => 'Startseite',
-                'description' => 'Willkommen an der Mühlmattenschule – Grundschule Freiburg-Hochdorf mit Benzhausen. Aktuelle Nachrichten, Klassenaktivitäten, Termine, Elternbriefe und Ganztagsbetreuung.',
-                'canonicalPath' => '/',
-                'prevUrl' => $paginated->previousPageUrl(),
-                'nextUrl' => $paginated->nextPageUrl(),
-                'ogImage' => '/images/school/about-main.jpg',
-                'ogImageAlt' => 'Schulgebäude und Pausenhof der Mühlmattenschule Freiburg-Hochdorf',
-            ]),
+            'seo' => SeoData::make($homeSeoOptions),
         ]);
     }
 }

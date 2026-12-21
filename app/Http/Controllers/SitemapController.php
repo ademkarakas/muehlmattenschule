@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Album;
+use App\Models\Download;
+use App\Models\Event;
 use App\Models\Page;
 use App\Models\Post;
+use App\Models\Setting;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 
@@ -14,90 +17,75 @@ class SitemapController extends Controller
 {
     /**
      * Erzeugt eine dynamische XML-Sitemap aller veröffentlichten Seiten, Beiträge und Fotoalben
-     * inklusive <lastmod>, <changefreq> und <priority>.
+     * mit stabilen <lastmod>-Zeitstempeln (ohne von Suchmaschinen ignorierte changefreq/priority-Tags).
      */
     public function __invoke(): Response
     {
         $latestPostAt = Post::query()->published()->max('updated_at');
         $latestAlbumAt = Album::query()->published()->max('updated_at');
-        $todayIso = now()->toAtomString();
+        $latestEventAt = Event::query()->where('is_published', true)->max('updated_at');
+        $latestDownloadAt = Download::query()->where('is_published', true)->max('updated_at');
+        $latestSettingAt = Setting::query()->max('updated_at');
+        $fallbackIso = Carbon::create(2026, 11, 17, 12, 0, 0, 'Europe/Berlin')->toAtomString();
 
-        /** @var list<array{loc: string, lastmod: string, changefreq: string, priority: string}> $entries */
+        $formatLastmod = static fn (mixed $timestamp): string => $timestamp
+            ? (string) Carbon::parse((string) $timestamp)->toAtomString()
+            : $fallbackIso;
+
+        /** @var list<array{loc: string, lastmod: string}> $entries */
         $entries = [
             [
                 'loc' => url('/'),
-                'lastmod' => $latestPostAt ? (string) Carbon::parse($latestPostAt)->toAtomString() : $todayIso,
-                'changefreq' => 'daily',
-                'priority' => '1.0',
+                'lastmod' => $formatLastmod($latestPostAt),
             ],
             [
                 'loc' => url('/aktuelles'),
-                'lastmod' => $latestPostAt ? (string) Carbon::parse($latestPostAt)->toAtomString() : $todayIso,
-                'changefreq' => 'daily',
-                'priority' => '0.9',
+                'lastmod' => $formatLastmod($latestPostAt),
             ],
             [
                 'loc' => url('/termine'),
-                'lastmod' => $todayIso,
-                'changefreq' => 'weekly',
-                'priority' => '0.8',
+                'lastmod' => $formatLastmod($latestEventAt),
             ],
             [
                 'loc' => url('/galerie'),
-                'lastmod' => $latestAlbumAt ? (string) Carbon::parse($latestAlbumAt)->toAtomString() : $todayIso,
-                'changefreq' => 'weekly',
-                'priority' => '0.8',
+                'lastmod' => $formatLastmod($latestAlbumAt),
             ],
             [
                 'loc' => url('/downloads'),
-                'lastmod' => $todayIso,
-                'changefreq' => 'weekly',
-                'priority' => '0.7',
+                'lastmod' => $formatLastmod($latestDownloadAt),
             ],
             [
                 'loc' => url('/kontakt'),
-                'lastmod' => $todayIso,
-                'changefreq' => 'monthly',
-                'priority' => '0.8',
+                'lastmod' => $formatLastmod($latestSettingAt),
             ],
             [
                 'loc' => url('/impressum'),
-                'lastmod' => $todayIso,
-                'changefreq' => 'yearly',
-                'priority' => '0.3',
+                'lastmod' => $fallbackIso,
             ],
             [
                 'loc' => url('/datenschutz'),
-                'lastmod' => $todayIso,
-                'changefreq' => 'yearly',
-                'priority' => '0.3',
+                'lastmod' => $fallbackIso,
             ],
         ];
 
         foreach (Page::query()->published()->orderBy('menu_order')->get(['section', 'slug', 'updated_at']) as $page) {
             $entries[] = [
                 'loc' => url("/{$page->section}/{$page->slug}"),
-                'lastmod' => ($page->updated_at ?? now())->toAtomString(),
-                'changefreq' => 'monthly',
-                'priority' => '0.8',
+                'lastmod' => $page->updated_at?->toAtomString() ?? $fallbackIso,
             ];
         }
 
         foreach (Post::query()->published()->orderByDesc('published_at')->get(['slug', 'published_at', 'updated_at']) as $post) {
             $entries[] = [
                 'loc' => url("/aktuelles/{$post->slug}"),
-                'lastmod' => ($post->updated_at ?? $post->published_at ?? now())->toAtomString(),
-                'changefreq' => 'monthly',
-                'priority' => '0.7',
+                'lastmod' => ($post->updated_at ?? $post->published_at)?->toAtomString() ?? $fallbackIso,
             ];
         }
 
         foreach (Album::query()->published()->orderByDesc('event_date')->get(['slug', 'published_at', 'updated_at']) as $album) {
             $entries[] = [
                 'loc' => url("/galerie/{$album->slug}"),
-                'lastmod' => ($album->updated_at ?? $album->published_at ?? now())->toAtomString(),
-                'changefreq' => 'monthly',
-                'priority' => '0.6',
+                'lastmod' => ($album->updated_at ?? $album->published_at)?->toAtomString() ?? $fallbackIso,
             ];
         }
 
@@ -107,14 +95,10 @@ class SitemapController extends Controller
         foreach ($entries as $entry) {
             $loc = htmlspecialchars($entry['loc'], ENT_XML1);
             $lastmod = htmlspecialchars($entry['lastmod'], ENT_XML1);
-            $changefreq = htmlspecialchars($entry['changefreq'], ENT_XML1);
-            $priority = htmlspecialchars($entry['priority'], ENT_XML1);
 
             $xml .= "  <url>\n";
             $xml .= "    <loc>{$loc}</loc>\n";
             $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
-            $xml .= "    <changefreq>{$changefreq}</changefreq>\n";
-            $xml .= "    <priority>{$priority}</priority>\n";
             $xml .= "  </url>\n";
         }
 

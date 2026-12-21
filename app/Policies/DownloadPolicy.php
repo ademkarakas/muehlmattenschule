@@ -36,4 +36,12 @@ class DownloadPolicy
     {
         return $user->isOfficeStaff();
     }
+
+    /**
+     * Mehrfachlöschung von Downloads ist dem Büroteam vorbehalten.
+     */
+    public function deleteAny(User $user): bool
+    {
+        return $user->isOfficeStaff();
+    }
 }

@@ -27,7 +27,9 @@ export function PhotoLightbox({
     const total = images.length;
     const touchStartX = useRef<number | null>(null);
     const touchStartY = useRef<number | null>(null);
+    const dialogRef = useRef<HTMLDivElement | null>(null);
     const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+    const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
     const showPrev = useCallback((): void => {
         if (activeIndex === null || total <= 1) {
@@ -48,6 +50,10 @@ export function PhotoLightbox({
             return;
         }
 
+        if (previouslyFocusedRef.current === null && document.activeElement instanceof HTMLElement) {
+            previouslyFocusedRef.current = document.activeElement;
+        }
+
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         closeButtonRef.current?.focus();
@@ -63,6 +69,22 @@ export function PhotoLightbox({
                 event.preventDefault();
                 event.stopPropagation();
                 onClose();
+            } else if (event.key === 'Tab' && dialogRef.current) {
+                const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                );
+                if (focusables.length === 0) {
+                    return;
+                }
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
             }
         };
 
@@ -72,6 +94,13 @@ export function PhotoLightbox({
             window.removeEventListener('keydown', handleKeyDown, true);
         };
     }, [activeIndex, showPrev, showNext, onClose]);
+
+    useEffect(() => {
+        if (activeIndex === null && previouslyFocusedRef.current) {
+            previouslyFocusedRef.current.focus();
+            previouslyFocusedRef.current = null;
+        }
+    }, [activeIndex]);
 
     if (activeIndex === null || !images[activeIndex]) {
         return null;
@@ -111,9 +140,10 @@ export function PhotoLightbox({
 
     const modalContent = (
         <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={current.alt || ' Großansicht'}
+            aria-label={current.alt || 'Großansicht'}
             className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 sm:p-8 select-none cursor-zoom-out"
             onClick={onClose}
             onTouchStart={handleTouchStart}

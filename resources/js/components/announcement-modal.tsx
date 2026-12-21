@@ -58,59 +58,68 @@ function writeDismissedSignatures(signatures: Iterable<string>): void {
 }
 
 /**
- * Modernes, großzügiges und barrierefreies Ankündigungs-Modal:
- * Öffnet sich beim Betreten der Website zentriert im Vordergrund, lässt sich per
- * Schließen-Kreuz (×), Escape-Taste (Esc) oder Klick außerhalb schließen
+ * Modernes, großzügiges und barrierefreies Ankündigungs-Modal für wichtige Meldungen (`level === 'important'`):
+ * Öffnet sich ausschließlich bei als „Wichtig“ markierten Ankündigungen zentriert im Vordergrund,
+ * lässt sich per Schließen-Kreuz (×), Escape-Taste (Esc) oder Klick außerhalb schließen
  * und bietet anschließend einen kontrastreichen Schnellzugriff-Button zum erneuten Öffnen.
+ * Allgemeine Hinweise (`level === 'info'`) werden separat über `AnnouncementBanner` dargestellt.
  */
 export function AnnouncementModal({
     announcements,
     schoolName,
 }: AnnouncementModalProps): ReactElement | null {
+    const dialogRef = useRef<HTMLDivElement | null>(null);
     const closeButtonRef = useRef<HTMLButtonElement | null>(null);
     const reopenButtonRef = useRef<HTMLButtonElement | null>(null);
 
-    const currentSignatures = useMemo(
-        () => announcements.map((item) => getAnnouncementSignature(item)),
+    const importantAnnouncements = useMemo(
+        () => announcements.filter((item) => item.level === 'important'),
         [announcements],
     );
 
+    const importantSignatures = useMemo(
+        () => importantAnnouncements.map((item) => getAnnouncementSignature(item)),
+        [importantAnnouncements],
+    );
+
+    // Nur bei wirklich wichtigen Meldungen ("important") automatisch öffnen,
+    // um mobile SEO (keine störenden Interstitials) und Lesefluss zu schützen.
     const [isOpen, setIsOpen] = useState<boolean>(() => {
-        if (announcements.length === 0 || typeof window === 'undefined') {
+        if (importantSignatures.length === 0 || typeof window === 'undefined') {
             return false;
         }
         const dismissed = readDismissedSignatures();
-        return currentSignatures.some((sig) => !dismissed.has(sig));
+        return importantSignatures.some((sig) => !dismissed.has(sig));
     });
 
-    // Öffnet das Modal automatisch, falls während der Sitzung eine neue Ankündigung hinzukommt
+    // Öffnet das Modal automatisch, falls während der Sitzung eine neue wichtige Ankündigung hinzukommt
     useEffect(() => {
-        if (announcements.length === 0) {
+        if (importantSignatures.length === 0) {
             setIsOpen(false);
             return;
         }
 
         const dismissed = readDismissedSignatures();
-        const hasUnseen = currentSignatures.some((sig) => !dismissed.has(sig));
-        if (hasUnseen) {
+        const hasUnseenImportant = importantSignatures.some((sig) => !dismissed.has(sig));
+        if (hasUnseenImportant) {
             setIsOpen(true);
         }
-    }, [announcements.length, currentSignatures]);
+    }, [importantSignatures]);
 
     const handleClose = useCallback((): void => {
         const dismissed = readDismissedSignatures();
-        for (const sig of currentSignatures) {
+        for (const sig of importantSignatures) {
             dismissed.add(sig);
         }
         writeDismissedSignatures(dismissed);
         setIsOpen(false);
-    }, [currentSignatures]);
+    }, [importantSignatures]);
 
     const handleReopen = useCallback((): void => {
         setIsOpen(true);
     }, []);
 
-    // Tastatursteuerung (Escape) & Hintergrund-Scroll-Sperre bei geöffnetem Dialog
+    // Tastatursteuerung (Escape + Focus-Trap) & Hintergrund-Scroll-Sperre bei geöffnetem Dialog
     useEffect(() => {
         if (!isOpen) {
             return;
@@ -130,6 +139,22 @@ export function AnnouncementModal({
                 window.setTimeout(() => {
                     reopenButtonRef.current?.focus();
                 }, 20);
+            } else if (event.key === 'Tab' && dialogRef.current) {
+                const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                );
+                if (focusables.length === 0) {
+                    return;
+                }
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
             }
         };
 
@@ -141,11 +166,9 @@ export function AnnouncementModal({
         };
     }, [isOpen, handleClose]);
 
-    if (announcements.length === 0) {
+    if (importantAnnouncements.length === 0) {
         return null;
     }
-
-    const hasImportant = announcements.some((item) => item.level === 'important');
 
     return (
         <>
@@ -180,8 +203,8 @@ export function AnnouncementModal({
                     </svg>
 
                     <span className="text-white">
-                        {hasImportant ? 'Wichtige Mitteilung' : 'Aktuelle Ankündigung'}
-                        {announcements.length > 1 ? ` (${announcements.length})` : ''}
+                        Wichtige Mitteilung
+                        {importantAnnouncements.length > 1 ? ` (${importantAnnouncements.length})` : ''}
                     </span>
                 </button>
             )}
@@ -189,6 +212,7 @@ export function AnnouncementModal({
             {/* Großzügiges, zentriertes Modal-Fenster beim Betreten der Website */}
             {isOpen && (
                 <div
+                    ref={dialogRef}
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="announcement-modal-title"
@@ -240,9 +264,7 @@ export function AnnouncementModal({
                                             id="announcement-modal-title"
                                             className="mt-0.5 text-sm sm:text-base font-bold tracking-wide text-amber-300 leading-snug"
                                         >
-                                            {hasImportant
-                                                ? 'Wichtige Ankündigung'
-                                                : 'Aktuelle Ankündigung'}
+                                            Wichtige Ankündigung
                                         </h2>
                                     </div>
                                 </div>
@@ -279,71 +301,52 @@ export function AnnouncementModal({
                             id="announcement-modal-body"
                             className="max-h-[72dvh] overflow-y-auto p-6 sm:p-9 space-y-5 bg-gradient-to-b from-white via-white to-brand-50/25"
                         >
-                            {announcements.map((item) => {
-                                const isImportant = item.level === 'important';
-                                return (
-                                    <div
-                                        key={item.id}
-                                        className={`rounded-2xl border p-6 sm:p-7 transition ${
-                                            isImportant
-                                                ? 'border-amber-300 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 shadow-xs'
-                                                : 'border-brand-200/80 bg-gradient-to-br from-brand-50/55 via-white to-brand-50/20 shadow-xs'
-                                        }`}
-                                    >
-                                        {announcements.length > 1 && (
-                                            <div className="mb-3 flex items-center gap-2">
-                                                <span
-                                                    className={`inline-flex items-center rounded-lg px-3 py-1 text-xs font-extrabold uppercase tracking-wider ${
-                                                        isImportant
-                                                            ? 'bg-amber-400 text-slate-950'
-                                                            : 'bg-brand-700 text-white'
-                                                    }`}
-                                                >
-                                                    {isImportant ? 'Wichtig' : 'Ankündigung'}
+                            {importantAnnouncements.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className="rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 p-6 sm:p-7 shadow-xs transition"
+                                >
+                                    {importantAnnouncements.length > 1 && (
+                                        <div className="mb-3 flex items-center gap-2">
+                                            <span className="inline-flex items-center rounded-lg bg-amber-400 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-slate-950">
+                                                Wichtig
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    <p className="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed break-words">
+                                        {item.text}
+                                    </p>
+
+                                    {item.linkUrl && (
+                                        <div className="mt-6 pt-5 border-t border-slate-200/80 flex items-center justify-end">
+                                            <Link
+                                                href={item.linkUrl}
+                                                onClick={handleClose}
+                                                className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-amber-400 px-6 py-3 text-sm sm:text-base font-extrabold tracking-wide !text-slate-950 no-underline shadow-md ring-1 ring-amber-500/40 transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-300 hover:shadow-lg"
+                                            >
+                                                <span className="text-slate-950">
+                                                    {item.linkLabel || 'Mehr erfahren'}
                                                 </span>
-                                            </div>
-                                        )}
-
-                                        <p className="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed break-words">
-                                            {item.text}
-                                        </p>
-
-                                        {item.linkUrl && (
-                                            <div className="mt-6 pt-5 border-t border-slate-200/80 flex items-center justify-end">
-                                                <Link
-                                                    href={item.linkUrl}
-                                                    onClick={handleClose}
-                                                    className={`inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-6 py-3 text-sm sm:text-base font-extrabold tracking-wide no-underline shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-                                                        isImportant
-                                                            ? 'bg-amber-400 !text-slate-950 ring-1 ring-amber-500/40 hover:bg-amber-300'
-                                                            : 'bg-brand-700 !text-white ring-1 ring-brand-800/30 hover:bg-brand-800'
-                                                    }`}
+                                                <svg
+                                                    className="h-5 w-5 shrink-0 text-slate-950"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                    strokeWidth="2.4"
+                                                    aria-hidden="true"
                                                 >
-                                                    <span className={isImportant ? 'text-slate-950' : 'text-white'}>
-                                                        {item.linkLabel || 'Mehr erfahren'}
-                                                    </span>
-                                                    <svg
-                                                        className={`h-5 w-5 shrink-0 ${
-                                                            isImportant ? 'text-slate-950' : 'text-white'
-                                                        }`}
-                                                        fill="none"
-                                                        viewBox="0 0 24 24"
-                                                        stroke="currentColor"
-                                                        strokeWidth="2.4"
-                                                        aria-hidden="true"
-                                                    >
-                                                        <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
-                                                        />
-                                                    </svg>
-                                                </Link>
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+                                                    />
+                                                </svg>
+                                            </Link>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </div>

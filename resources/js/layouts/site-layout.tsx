@@ -1,3 +1,4 @@
+import { AnnouncementBanner } from "@/components/announcement-banner";
 import { AnnouncementModal } from "@/components/announcement-modal";
 import { Reveal } from "@/components/reveal";
 import { ScrollProgress } from "@/components/scroll-progress";
@@ -312,6 +313,14 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
         },
     );
 
+    const activeAnnouncements = announcements ?? [];
+    const infoAnnouncements = activeAnnouncements.filter(
+        (item) => item.level === "info",
+    );
+    const importantAnnouncements = activeAnnouncements.filter(
+        (item) => item.level === "important",
+    );
+
     const konzepteLinks =
         navigationPages.konzepteProjekte &&
         navigationPages.konzepteProjekte.length > 0
@@ -477,7 +486,7 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
             )}
 
             {/* Einheitlicher Kopfbereich (Markenzeile + Hauptnavigation) im originalen Logo-Türkis (#029786) ohne Farbbruch */}
-            <header className="sticky top-0 z-40 bg-gradient-to-r from-brand-700 via-brand-500 to-brand-700 text-white shadow-[0_4px_20px_-4px_rgba(2,151,134,0.28)]">
+            <header className="sticky top-0 z-40 bg-gradient-to-r from-brand-700 via-brand-600 to-brand-700 text-white shadow-[0_4px_20px_-4px_rgba(2,151,134,0.28)]">
                 <div>
                     <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-2.5 sm:py-3.5 flex items-center justify-between gap-3 sm:gap-6">
                         <Link
@@ -1202,6 +1211,9 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                 />
             )}
 
+            {/* Nicht-blockierendes Hinweis-Banner für allgemeine Schulankündigungen (level: info) */}
+            <AnnouncementBanner announcements={infoAnnouncements} />
+
             {/* Seiteninhalt */}
             <main id="hauptinhalt" className="flex-1">
                 {children}
@@ -1397,9 +1409,9 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                 </div>
             </footer>
 
-            {/* Zentriertes Ankündigungs-Modal beim Betreten der Website (schließbar per × oder Esc) */}
+            {/* Zentriertes Ankündigungs-Modal ausschließlich für wichtige Meldungen (level: important) */}
             <AnnouncementModal
-                announcements={announcements ?? []}
+                announcements={importantAnnouncements}
                 schoolName={school.name}
             />
 

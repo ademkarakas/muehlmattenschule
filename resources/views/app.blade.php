@@ -25,8 +25,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#029786">
         <meta name="format-detection" content="telephone=no">
+        <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/images/logo.png" type="image/png">
-        <link rel="apple-touch-icon" href="/images/logo.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
         <link rel="manifest" href="/site.webmanifest">
 
         @viteReactRefresh

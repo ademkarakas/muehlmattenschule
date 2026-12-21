@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Enums\AnnouncementLevel;
 use App\Enums\PersonGroup;
 use App\Enums\PublishStatus;
-use App\Enums\UserRole;
 use App\Models\Album;
-use App\Models\Announcement;
 use App\Models\Category;
 use App\Models\Download;
-use App\Models\Event;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Post;
@@ -20,8 +16,6 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 
 class DatabaseSeeder extends Seeder
@@ -32,58 +26,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $isProd = app()->isProduction();
+        if (! app()->isProduction()) {
+            $this->call(DemoDataSeeder::class);
+        }
 
-        User::query()->updateOrCreate(
-            ['email' => 'admin@muehlmattenschule.de'],
-            [
-                'name' => 'Systemadministration',
-                'role' => UserRole::Admin,
-                'password' => Hash::make($isProd ? (string) env('INITIAL_ADMIN_PASSWORD', Str::password(24)) : 'Muehlmatten!2026'),
-                'email_verified_at' => now(),
-            ],
-        );
-
-        $mmsAdmin = User::query()->updateOrCreate(
-            ['email' => 'mmsadmin@muehlmattenschule.de'],
-            [
-                'name' => 'mmsadmin',
-                'role' => UserRole::Admin,
-                'password' => Hash::make($isProd ? (string) env('INITIAL_ADMIN_PASSWORD', Str::password(24)) : 'Muehlmatten!2026'),
-                'email_verified_at' => now(),
-            ],
-        );
-
-        $schulleitung = User::query()->updateOrCreate(
-            ['email' => 'schulleitung@muehlmattenschule.de'],
-            [
-                'name' => 'Diana Blum (Schulleitung)',
-                'role' => UserRole::Schulleitung,
-                'password' => Hash::make($isProd ? (string) env('INITIAL_LEADERSHIP_PASSWORD', Str::password(24)) : 'Schulleitung!2026'),
-                'email_verified_at' => now(),
-            ],
-        );
-
-        User::query()->updateOrCreate(
-            ['email' => 'sekretariat@muehlmattenschule.de'],
-            [
-                'name' => 'Stefanie Kremer (Sekretariat)',
-                'role' => UserRole::Sekretariat,
-                'password' => Hash::make($isProd ? (string) env('INITIAL_OFFICE_PASSWORD', Str::password(24)) : 'Sekretariat!2026'),
-                'email_verified_at' => now(),
-            ],
-        );
-
-        $lehrkraft2b = User::query()->updateOrCreate(
-            ['email' => 'klasse2a@muehlmattenschule.de'],
-            [
-                'name' => 'Melanie Jakoby (Klasse 3b)',
-                'role' => UserRole::Lehrkraft,
-                'class_name' => 'Klasse 3b',
-                'password' => Hash::make($isProd ? (string) env('INITIAL_TEACHER_PASSWORD', Str::password(24)) : 'Lehrkraft!2026'),
-                'email_verified_at' => now(),
-            ],
-        );
+        $mmsAdminId = User::query()->where('email', 'mmsadmin@muehlmattenschule.de')->value('id');
+        $schulleitungId = User::query()->where('email', 'schulleitung@muehlmattenschule.de')->value('id');
+        $lehrkraft2bId = User::query()->where('email', 'klasse2a@muehlmattenschule.de')->value('id');
 
         Setting::setValue('school', [
             'name' => 'Mühlmattenschule',
@@ -121,18 +70,6 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        Announcement::query()->updateOrCreate(
-            ['text' => 'Herzlich willkommen auf dem neuen Schulportal der Mühlmattenschule Freiburg-Hochdorf!'],
-            [
-                'level' => AnnouncementLevel::Info,
-                'link_url' => '/unsere-schule/schulportrait',
-                'link_label' => 'Mehr über unsere Schule',
-                'visible_from' => now()->subDay(),
-                'visible_until' => now()->addMonths(2),
-                'is_active' => true,
-            ],
-        );
-
         $crosslaufUrls = $this->buildOddRangeUrls('crosslauf-full-', 43);
         $spielmobilUrls = $this->buildRangeUrls('spielmobil-full-', 13);
         $slowmobilUrls = [
@@ -159,7 +96,7 @@ class DatabaseSeeder extends Seeder
                 'event_date' => '2023-06-24',
                 'description' => 'Unser großes Schulsportfest für die ganze Familie, veranstaltet vom Förderverein in Kooperation mit der Mühlmattenschule.',
                 'gallery_images' => $crosslaufUrls,
-                'author_id' => $schulleitung->id,
+                'author_id' => $schulleitungId,
                 'consent_confirmed' => true,
                 'status' => PublishStatus::Published,
                 'published_at' => '2023-07-14 08:30:00',
@@ -174,7 +111,7 @@ class DatabaseSeeder extends Seeder
                 'event_date' => '2023-10-24',
                 'description' => 'Kochen im Slow-Mobil, Spielstationen mit dem Spielmobil auf dem Pausenhof und Tanzaktion mit der Tanzschule Gutmann.',
                 'gallery_images' => [...$spielmobilUrls, ...$slowmobilUrls, ...$tanzenUrls],
-                'author_id' => $schulleitung->id,
+                'author_id' => $schulleitungId,
                 'consent_confirmed' => true,
                 'status' => PublishStatus::Published,
                 'published_at' => '2023-10-24 14:00:00',
@@ -198,7 +135,7 @@ class DatabaseSeeder extends Seeder
                     '/images/school/lustige-brotgesichter-in-der-2b-02.jpg',
                     '/images/school/lustige-brotgesichter-in-der-2b-03.jpg',
                 ],
-                'author_id' => $lehrkraft2b->id,
+                'author_id' => $lehrkraft2bId,
                 'consent_confirmed' => true,
                 'status' => PublishStatus::Published,
                 'published_at' => '2023-10-20 12:00:00',
@@ -213,7 +150,7 @@ class DatabaseSeeder extends Seeder
                 'event_date' => '2023-12-19',
                 'description' => 'Weihnachtliche Stimmung, Adventsbasteln in allen Klassen und der Plätzchenverkauf auf dem Hochdorfer Markt.',
                 'gallery_images' => [...$adventUrls, ...$bastelnUrls, ...$plaetzchenUrls],
-                'author_id' => $schulleitung->id,
+                'author_id' => $schulleitungId,
                 'consent_confirmed' => true,
                 'status' => PublishStatus::Published,
                 'published_at' => '2023-12-19 16:00:00',
@@ -237,7 +174,7 @@ class DatabaseSeeder extends Seeder
                     '/images/school/schule-bei-abend.jpg',
                     '/images/school/slider-schuleinnen.jpg',
                 ],
-                'author_id' => $schulleitung->id,
+                'author_id' => $schulleitungId,
                 'consent_confirmed' => true,
                 'status' => PublishStatus::Published,
                 'published_at' => '2023-09-15 10:00:00',
@@ -257,7 +194,7 @@ class DatabaseSeeder extends Seeder
                     '/images/school/rosedale-kinder-afrika.jpg',
                     '/images/school/rosedale-trommeln.png',
                 ],
-                'author_id' => $schulleitung->id,
+                'author_id' => $schulleitungId,
                 'consent_confirmed' => true,
                 'status' => PublishStatus::Published,
                 'published_at' => '2023-05-10 10:00:00',
@@ -272,7 +209,7 @@ class DatabaseSeeder extends Seeder
                 'event_date' => '2024-04-15',
                 'description' => 'Impressionen vom 25-jährigen Schuljubiläum, dem 1. Mühlmattentreffen in der Aula und dem Dienstjubiläum von Rektorin Diana Blum.',
                 'gallery_images' => [...$jubilaeum25Urls, ...$muehlmattentreffenUrls, ...$blumJubilaeumUrls],
-                'author_id' => $schulleitung->id,
+                'author_id' => $schulleitungId,
                 'consent_confirmed' => true,
                 'status' => PublishStatus::Published,
                 'published_at' => '2024-04-15 10:00:00',
@@ -311,7 +248,7 @@ class DatabaseSeeder extends Seeder
                 ? $postData['gallery_images']
                 : null;
 
-            $post = Post::withoutEvents(function () use ($postData, $primaryCategory, $albumId, $galleryImgs, $mmsAdmin): Post {
+            $post = Post::withoutEvents(function () use ($postData, $primaryCategory, $albumId, $galleryImgs, $mmsAdminId): Post {
                 return Post::query()->updateOrCreate(
                     ['slug' => (string) $postData['slug']],
                     [
@@ -322,7 +259,7 @@ class DatabaseSeeder extends Seeder
                         'class_name' => isset($postData['class_name']) ? (string) $postData['class_name'] : null,
                         'album_id' => $albumId,
                         'gallery_images' => $galleryImgs,
-                        'author_id' => $mmsAdmin->id,
+                        'author_id' => $mmsAdminId,
                         'is_featured' => (bool) ($postData['is_featured'] ?? false),
                         'status' => PublishStatus::Published,
                         'published_at' => (string) $postData['published_at'],
@@ -442,77 +379,6 @@ class DatabaseSeeder extends Seeder
                     ->toMediaCollection('file');
             }
         }
-
-        // --- Termine ---
-        Event::query()->updateOrCreate(
-            ['title' => 'Laternen- & St.-Martins-Treffen auf dem Schulhof'],
-            [
-                'starts_at' => now()->addDays(7)->setTime(17, 0),
-                'ends_at' => now()->addDays(7)->setTime(19, 30),
-                'all_day' => false,
-                'location' => 'Schulhof der Mühlmattenschule',
-                'class_name' => 'Alle Klassen',
-                'category' => 'Schulfest',
-                'description' => 'Gemeinsames Singen, Laternenausstellung und Kinderpunsch mit dem Förderverein.',
-                'is_published' => true,
-            ],
-        );
-
-        Event::query()->updateOrCreate(
-            ['title' => 'Elternbeiratssitzung'],
-            [
-                'starts_at' => now()->addDays(14)->setTime(19, 30),
-                'ends_at' => now()->addDays(14)->setTime(21, 0),
-                'all_day' => false,
-                'location' => 'Musikraum (Erdgeschoss)',
-                'class_name' => 'Elternbeirat',
-                'category' => 'Gremien',
-                'description' => 'Austausch der gewählten Elternvertreterinnen und Elternvertreter mit der Schulleitung.',
-                'is_published' => true,
-            ],
-        );
-
-        Event::query()->updateOrCreate(
-            ['title' => 'Adventsbasteln in allen Klassen'],
-            [
-                'starts_at' => now()->addDays(25)->startOfDay(),
-                'ends_at' => null,
-                'all_day' => true,
-                'location' => 'Klassenzimmer',
-                'class_name' => 'Klasse 1–4',
-                'category' => 'Projekttag',
-                'description' => 'Vormittags gestalten die Kinder gemeinsam mit helfenden Eltern den winterlichen Schulhausschmuck.',
-                'is_published' => true,
-            ],
-        );
-
-        Event::query()->updateOrCreate(
-            ['title' => 'Bibfit-Besuch der 1. und 2. Klassen'],
-            [
-                'starts_at' => now()->addDays(32)->setTime(9, 0),
-                'ends_at' => now()->addDays(32)->setTime(11, 30),
-                'all_day' => false,
-                'location' => 'Bücherei St. Martin Hochdorf',
-                'class_name' => 'Klasse 1 & 2',
-                'category' => 'Exkursion',
-                'description' => 'Einführung in die Bücherei im Rahmen des Lesekompass-Programms.',
-                'is_published' => true,
-            ],
-        );
-
-        Event::query()->updateOrCreate(
-            ['title' => 'Crosslauf & Sponsorenlauf der Mühlmattenschule'],
-            [
-                'starts_at' => now()->addDays(45)->setTime(10, 0),
-                'ends_at' => now()->addDays(45)->setTime(14, 30),
-                'all_day' => false,
-                'location' => 'Rundkurs am Mühlbach & Schulhof',
-                'class_name' => 'Alle Klassen',
-                'category' => 'Sportfest',
-                'description' => 'Traditioneller Schülerlauf, Sponsorenlauf und Familienfest mit großer Tombola des Fördervereins.',
-                'is_published' => true,
-            ],
-        );
 
         // --- Komplette reale Personenliste der Mühlmattenschule ---
         $staffList = [
@@ -1516,6 +1382,8 @@ class DatabaseSeeder extends Seeder
                 ],
             );
         }
+
+        $this->call(LegacyRedirectSeeder::class);
     }
 
     /**

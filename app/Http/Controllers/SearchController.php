@@ -10,18 +10,25 @@ use App\Models\Page;
 use App\Models\Person;
 use App\Models\Post;
 use App\Support\SeoData;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SearchController extends Controller
 {
+    private const int MAX_QUERY_LENGTH = 100;
+
     /**
      * Durchsucht Beiträge, Schulseiten, Termine, Downloads und Kollegium nach dem Suchbegriff.
      */
     public function __invoke(Request $request): Response
     {
-        $query = trim((string) $request->query('q', ''));
+        $rawQuery = $request->query('q', '');
+        $query = is_string($rawQuery)
+            ? trim(mb_substr(trim($rawQuery), 0, self::MAX_QUERY_LENGTH))
+            : '';
         $results = [
             'posts' => [],
             'pages' => [],
@@ -31,16 +38,13 @@ class SearchController extends Controller
         ];
 
         if (mb_strlen($query) >= 2) {
-            $like = '%'.$query.'%';
+            $like = '%'.$this->escapeLike($query).'%';
 
             $results['posts'] = Post::query()
                 ->published()
                 ->with('category:id,name,slug,color')
-                ->where(function ($q) use ($like): void {
-                    $q->where('title', 'like', $like)
-                        ->orWhere('excerpt', 'like', $like)
-                        ->orWhere('body', 'like', $like)
-                        ->orWhere('class_name', 'like', $like);
+                ->where(function (Builder $q) use ($like): void {
+                    $this->applyLikeConditions($q, ['title', 'excerpt', 'body', 'class_name'], $like);
                 })
                 ->orderByDesc('published_at')
                 ->limit(15)
@@ -59,10 +63,8 @@ class SearchController extends Controller
 
             $results['pages'] = Page::query()
                 ->published()
-                ->where(function ($q) use ($like): void {
-                    $q->where('title', 'like', $like)
-                        ->orWhere('summary', 'like', $like)
-                        ->orWhere('content', 'like', $like);
+                ->where(function (Builder $q) use ($like): void {
+                    $this->applyLikeConditions($q, ['title', 'summary', 'content'], $like);
                 })
                 ->orderBy('menu_order')
                 ->limit(15)
@@ -78,11 +80,8 @@ class SearchController extends Controller
 
             $results['events'] = Event::query()
                 ->upcoming()
-                ->where(function ($q) use ($like): void {
-                    $q->where('title', 'like', $like)
-                        ->orWhere('description', 'like', $like)
-                        ->orWhere('location', 'like', $like)
-                        ->orWhere('class_name', 'like', $like);
+                ->where(function (Builder $q) use ($like): void {
+                    $this->applyLikeConditions($q, ['title', 'description', 'location', 'class_name'], $like);
                 })
                 ->limit(10)
                 ->get()
@@ -99,10 +98,8 @@ class SearchController extends Controller
             $results['downloads'] = Download::query()
                 ->where('is_published', true)
                 ->with('media')
-                ->where(function ($q) use ($like): void {
-                    $q->where('title', 'like', $like)
-                        ->orWhere('category', 'like', $like)
-                        ->orWhere('description', 'like', $like);
+                ->where(function (Builder $q) use ($like): void {
+                    $this->applyLikeConditions($q, ['title', 'category', 'description'], $like);
                 })
                 ->orderBy('sort_order')
                 ->limit(10)
@@ -118,10 +115,8 @@ class SearchController extends Controller
 
             $results['people'] = Person::query()
                 ->where('is_active', true)
-                ->where(function ($q) use ($like): void {
-                    $q->where('name', 'like', $like)
-                        ->orWhere('role_title', 'like', $like)
-                        ->orWhere('class_name', 'like', $like);
+                ->where(function (Builder $q) use ($like): void {
+                    $this->applyLikeConditions($q, ['name', 'role_title', 'class_name'], $like);
                 })
                 ->orderBy('sort_order')
                 ->limit(10)
@@ -157,5 +152,40 @@ class SearchController extends Controller
                 ],
             ]),
         ]);
+    }
+
+    /**
+     * Escapes SQL LIKE wildcards (\, %, _) so user input is matched literally.
+     */
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    /**
+     * Adds OR-grouped LIKE conditions with an explicit ESCAPE clause compatible with SQLite and MySQL/MariaDB.
+     *
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $columns
+     */
+    private function applyLikeConditions(Builder $query, array $columns, string $pattern): void
+    {
+        $baseQuery = $query->getQuery();
+        $driver = $baseQuery->getConnection()->getDriverName();
+        $escapeClause = in_array($driver, ['mysql', 'mariadb'], true)
+            ? "ESCAPE '\\\\'"
+            : "ESCAPE '\\'";
+        $grammar = $baseQuery->getGrammar();
+
+        foreach ($columns as $index => $column) {
+            $wrapped = $grammar->wrap($column);
+            $sql = "{$wrapped} LIKE ? {$escapeClause}";
+
+            if ($index === 0) {
+                $query->whereRaw($sql, [$pattern]);
+            } else {
+                $query->orWhereRaw($sql, [$pattern]);
+            }
+        }
     }
 }

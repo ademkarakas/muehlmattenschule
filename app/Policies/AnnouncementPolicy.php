@@ -36,4 +36,12 @@ class AnnouncementPolicy
     {
         return $user->isOfficeStaff();
     }
+
+    /**
+     * Mehrfachlöschung von Ankündigungen ist dem Büroteam vorbehalten.
+     */
+    public function deleteAny(User $user): bool
+    {
+        return $user->isOfficeStaff();
+    }
 }

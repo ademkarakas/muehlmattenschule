@@ -32,6 +32,8 @@ final class SeoData
      *     betreuung_email: string,
      *     welcome_title: string,
      *     welcome_text: string,
+     *     geo_latitude: float,
+     *     geo_longitude: float,
      *     maintenance_active: bool,
      *     maintenance_title: string,
      *     maintenance_message: string,
@@ -55,6 +57,8 @@ final class SeoData
             'office_hours' => 'Mo, Mi, Fr 7:30 – 12:00 Uhr',
             'welcome_title' => 'Willkommen an der Mühlmattenschule',
             'welcome_text' => 'Die Grundschule für den Freiburger Stadtteil Hochdorf mit Benzhausen – ein Ort zum Lernen, Wachsen und Entdecken.',
+            'geo_latitude' => 48.0558,
+            'geo_longitude' => 7.7997,
             'maintenance_active' => false,
             'maintenance_title' => 'Unsere Website wird gerade für Sie aktualisiert',
             'maintenance_message' => 'Wir führen aktuell planmäßige Wartungsarbeiten durch und aktualisieren Inhalte unserer Schulwebsite. In Kürze sind wir wieder wie gewohnt für Sie erreichbar.',
@@ -79,6 +83,12 @@ final class SeoData
             ? (string) $merged['maintenance_message']
             : $defaultSchool['maintenance_message'];
         $merged['maintenance_until'] = (string) ($merged['maintenance_until'] ?? '');
+        $merged['geo_latitude'] = is_numeric($merged['geo_latitude'] ?? null)
+            ? (float) $merged['geo_latitude']
+            : 48.0558;
+        $merged['geo_longitude'] = is_numeric($merged['geo_longitude'] ?? null)
+            ? (float) $merged['geo_longitude']
+            : 7.7997;
 
         if (empty($merged['bell_schedule']) || ! is_array($merged['bell_schedule'])) {
             $merged['bell_schedule'] = self::defaultBellSchedule();
@@ -90,7 +100,7 @@ final class SeoData
             $merged['quick_links'] = self::defaultQuickLinks();
         }
 
-        /** @var array{name: string, subtitle: string, street: string, zip_city: string, phone: string, fax: string, email: string, office_hours: string, betreuung_phone: string, betreuung_mobile: string, betreuung_email: string, welcome_title: string, welcome_text: string, maintenance_active: bool, maintenance_title: string, maintenance_message: string, maintenance_until: string, maintenance_show_contact: bool, bell_schedule: list<array{time: string, label: string, type: string}>, hero_slides: list<array{url: string, alt: string}>, quick_links: list<array{label: string, url: string, subtitle: string}>} $merged */
+        /** @var array{name: string, subtitle: string, street: string, zip_city: string, phone: string, fax: string, email: string, office_hours: string, betreuung_phone: string, betreuung_mobile: string, betreuung_email: string, welcome_title: string, welcome_text: string, geo_latitude: float, geo_longitude: float, maintenance_active: bool, maintenance_title: string, maintenance_message: string, maintenance_until: string, maintenance_show_contact: bool, bell_schedule: list<array{time: string, label: string, type: string}>, hero_slides: list<array{url: string, alt: string}>, quick_links: list<array{label: string, url: string, subtitle: string}>} $merged */
         return $merged;
     }
 
@@ -269,7 +279,7 @@ final class SeoData
                 '@context' => 'https://schema.org',
                 '@graph' => $graph,
             ],
-            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
         );
 
         return [
@@ -323,17 +333,55 @@ final class SeoData
             return $value;
         }
 
+        if (str_starts_with($value, '/?')) {
+            return rtrim(url('/'), '/').$value;
+        }
+
         return url($value);
     }
 
     /**
      * Erzeugt den Schema.org-Knoten für die Grundschule (ElementarySchool / EducationalOrganization).
      *
-     * @param  array<string, string>  $school
+     * @param  array<string, mixed>  $school
      * @return array<string, mixed>
      */
     public static function schoolOrganizationSchema(array $school): array
     {
+        $postalCode = '79108';
+        $locality = 'Freiburg im Breisgau';
+        if (preg_match('/^(\d{5})\s+(.+)$/u', trim((string) ($school['zip_city'] ?? '')), $zipMatch) === 1) {
+            $postalCode = $zipMatch[1];
+            $locality = trim($zipMatch[2]);
+        }
+
+        $formatIntlPhone = static function (?string $raw, string $fallback): string {
+            $digits = preg_replace('/\D+/', '', (string) ($raw ?? ''));
+            if (! is_string($digits) || $digits === '') {
+                return $fallback;
+            }
+            if (str_starts_with($digits, '00')) {
+                return '+'.substr($digits, 2);
+            }
+            if (str_starts_with($digits, '0')) {
+                return '+49-'.substr($digits, 1);
+            }
+
+            return '+'.$digits;
+        };
+
+        $rawLatitude = $school['geo_latitude'] ?? $school['latitude'] ?? null;
+        $rawLongitude = $school['geo_longitude'] ?? $school['longitude'] ?? null;
+        $latitude = is_numeric($rawLatitude) ? (float) $rawLatitude : 48.0558;
+        $longitude = is_numeric($rawLongitude) ? (float) $rawLongitude : 7.7997;
+
+        $addressRegion = trim((string) ($school['address_region'] ?? '')) !== ''
+            ? trim((string) $school['address_region'])
+            : 'Baden-Württemberg';
+        $addressCountry = trim((string) ($school['address_country'] ?? '')) !== ''
+            ? trim((string) $school['address_country'])
+            : 'DE';
+
         return [
             '@type' => 'ElementarySchool',
             '@id' => url('/').'#school',
@@ -343,24 +391,26 @@ final class SeoData
             'url' => url('/'),
             'logo' => [
                 '@type' => 'ImageObject',
-                'url' => url('/images/logo.svg'),
+                'url' => url('/images/logo.png'),
+                'width' => 420,
+                'height' => 395,
             ],
             'image' => url('/images/school/about-main.jpg'),
-            'telephone' => '+49-7665-2232',
-            'faxNumber' => '+49-7665-932081',
+            'telephone' => $formatIntlPhone(is_string($school['phone'] ?? null) ? $school['phone'] : null, '+49-7665-2232'),
+            'faxNumber' => $formatIntlPhone(is_string($school['fax'] ?? null) ? $school['fax'] : null, '+49-7665-932081'),
             'email' => $school['email'],
             'address' => [
                 '@type' => 'PostalAddress',
                 'streetAddress' => $school['street'],
-                'postalCode' => '79108',
-                'addressLocality' => 'Freiburg im Breisgau',
-                'addressRegion' => 'Baden-Württemberg',
-                'addressCountry' => 'DE',
+                'postalCode' => $postalCode,
+                'addressLocality' => $locality,
+                'addressRegion' => $addressRegion,
+                'addressCountry' => $addressCountry,
             ],
             'geo' => [
                 '@type' => 'GeoCoordinates',
-                'latitude' => 48.0558,
-                'longitude' => 7.7997,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
             ],
             'openingHoursSpecification' => [
                 [
@@ -380,7 +430,7 @@ final class SeoData
     /**
      * Erzeugt den Schema.org-Knoten für die Website.
      *
-     * @param  array<string, string>  $school
+     * @param  array<string, mixed>  $school
      * @return array<string, mixed>
      */
     private static function websiteSchema(array $school, string $siteName, string $description): array

@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Event;
 use App\Models\Page;
 use App\Models\Post;
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -98,7 +99,55 @@ class SeoBestPracticesTest extends TestCase
         $pageTwo = $this->get('/aktuelles?page=2');
         $pageTwo->assertOk()
             ->assertSee('<link rel="prev"', false)
+            ->assertSee('<link rel="canonical" href="'.url('/aktuelles?page=2').'"', false)
             ->assertSee('(Seite 2)', false);
+    }
+
+    /**
+     * Prüft, dass gefilterte Beitragslisten (?kategorie= / ?klasse=) noindex, follow ausgeben
+     * und ihr Canonical auf die ungefilterte /aktuelles-Übersicht verweist.
+     */
+    public function test_filtered_posts_index_sets_noindex_and_unfiltered_canonical(): void
+    {
+        $category = Category::factory()->create([
+            'name' => 'Elterninfos',
+            'slug' => 'elterninfos',
+        ]);
+
+        Post::factory()->create([
+            'category_id' => $category->id,
+            'class_name' => 'Klasse 3a',
+            'status' => PublishStatus::Published,
+            'published_at' => now()->subHour(),
+        ]);
+
+        $canonicalUnfiltered = '<link rel="canonical" href="'.url('/aktuelles').'"';
+
+        $this->get('/aktuelles?kategorie=elterninfos')
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow"', false)
+            ->assertSee($canonicalUnfiltered, false);
+
+        $this->get('/aktuelles?klasse=Klasse+3a')
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow"', false)
+            ->assertSee($canonicalUnfiltered, false);
+    }
+
+    /**
+     * Prüft, dass paginierte Startseiten (/?page=2) noindex, follow und ein selbstreferenzierendes Canonical setzen.
+     */
+    public function test_paginated_home_page_outputs_noindex_follow_and_self_canonical(): void
+    {
+        Post::factory()->count(10)->create([
+            'status' => PublishStatus::Published,
+            'published_at' => now()->subHour(),
+        ]);
+
+        $this->get('/?page=2')
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow"', false)
+            ->assertSee('<link rel="canonical" href="'.rtrim(url('/'), '/').'/?page=2"', false);
     }
 
     /**
@@ -133,15 +182,16 @@ class SeoBestPracticesTest extends TestCase
     }
 
     /**
-     * Prüft, dass die XML-Sitemap <loc>, <lastmod>, <changefreq> und <priority> enthält
+     * Prüft, dass die XML-Sitemap <loc> und stabile <lastmod>-Werte (ohne now(), changefreq, priority) enthält
      * und Entwürfe sowie nicht freigegebene Alben ausschließt.
      */
-    public function test_sitemap_xml_contains_lastmod_changefreq_priority_and_excludes_drafts(): void
+    public function test_sitemap_xml_has_stable_lastmod_without_changefreq_priority_and_excludes_drafts(): void
     {
         $publishedPost = Post::factory()->create([
             'slug' => 'veroeffentlichter-beitrag',
             'status' => PublishStatus::Published,
-            'published_at' => now()->subHour(),
+            'published_at' => now()->subDay(),
+            'updated_at' => now()->subDay(),
         ]);
 
         $draftPost = Post::factory()->create([
@@ -158,15 +208,101 @@ class SeoBestPracticesTest extends TestCase
             'status' => PublishStatus::Published,
         ]);
 
-        $response = $this->get('/sitemap.xml');
+        $firstResponse = $this->get('/sitemap.xml');
 
-        $response->assertOk()
+        $firstResponse->assertOk()
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
             ->assertSee('<lastmod>', false)
-            ->assertSee('<changefreq>', false)
-            ->assertSee('<priority>', false)
+            ->assertDontSee('<changefreq>', false)
+            ->assertDontSee('<priority>', false)
             ->assertSee('/aktuelles/'.$publishedPost->slug, false)
             ->assertSee('/schulleben/ganztagsschule', false)
             ->assertDontSee($draftPost->slug, false);
+
+        $firstXml = (string) $firstResponse->getContent();
+
+        $this->travel(3)->days();
+
+        $secondResponse = $this->get('/sitemap.xml');
+        $secondResponse->assertOk();
+        $secondXml = (string) $secondResponse->getContent();
+
+        $this->assertSame($firstXml, $secondXml);
+    }
+
+    /**
+     * Prüft, dass das ElementarySchool-JSON-LD ein PNG-Logo (>= 112px, kein SVG) verwendet
+     * und Telefonnummer, Adresse (PLZ/Ort) sowie Geo-Koordinaten dynamisch aus den Schuleinstellungen liest.
+     */
+    public function test_school_schema_uses_png_logo_and_derives_contact_and_geo_from_settings(): void
+    {
+        Setting::setValue('school', [
+            'street' => 'Musterstraße 12',
+            'zip_city' => '79111 Freiburg-Hochdorf',
+            'phone' => '07665 998877',
+            'fax' => '07665 998800',
+            'geo_latitude' => 48.1234,
+            'geo_longitude' => 7.8765,
+        ]);
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $html = (string) $response->getContent();
+        $matched = preg_match(
+            '/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s',
+            $html,
+            $matches
+        );
+
+        $this->assertSame(1, $matched);
+
+        /** @var array{'@context': string, '@graph': list<array<string, mixed>>} $decoded */
+        $decoded = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('https://schema.org', $decoded['@context']);
+
+        $schoolNodes = array_values(array_filter(
+            $decoded['@graph'],
+            static fn (array $node): bool => ($node['@type'] ?? null) === 'ElementarySchool'
+        ));
+
+        $this->assertCount(1, $schoolNodes);
+        $schoolNode = $schoolNodes[0];
+
+        $this->assertStringEndsWith('/images/logo.png', (string) $schoolNode['logo']['url']);
+        $this->assertStringNotContainsString('.svg', (string) $schoolNode['logo']['url']);
+        $this->assertGreaterThanOrEqual(112, (int) $schoolNode['logo']['width']);
+        $this->assertGreaterThanOrEqual(112, (int) $schoolNode['logo']['height']);
+
+        $this->assertSame('+49-7665998877', $schoolNode['telephone']);
+        $this->assertSame('+49-7665998800', $schoolNode['faxNumber']);
+        $this->assertSame('Musterstraße 12', $schoolNode['address']['streetAddress']);
+        $this->assertSame('79111', $schoolNode['address']['postalCode']);
+        $this->assertSame('Freiburg-Hochdorf', $schoolNode['address']['addressLocality']);
+        $this->assertSame(48.1234, $schoolNode['geo']['latitude']);
+        $this->assertSame(7.8765, $schoolNode['geo']['longitude']);
+    }
+
+    /**
+     * Prüft, dass Nicht-Produktionsumgebungen den HTTP-Header X-Robots-Tag: noindex, nofollow senden
+     * und Produktionsumgebungen keinen X-Robots-Tag-Header erzwingen.
+     */
+    public function test_non_production_environment_sets_x_robots_tag_header_and_production_omits_it(): void
+    {
+        $nonProdResponse = $this->get('/');
+        $nonProdResponse->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        $originalEnv = $this->app['env'];
+
+        try {
+            $this->app->detectEnvironment(static fn (): string => 'production');
+
+            $prodResponse = $this->get('/');
+            $prodResponse->assertOk()
+                ->assertHeaderMissing('X-Robots-Tag');
+        } finally {
+            $this->app->detectEnvironment(static fn (): string => $originalEnv);
+        }
     }
 }

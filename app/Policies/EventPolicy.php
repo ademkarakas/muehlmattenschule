@@ -48,4 +48,12 @@ class EventPolicy
     {
         return $user->isOfficeStaff();
     }
+
+    /**
+     * Mehrfachlöschung von Terminen ist dem Büroteam vorbehalten.
+     */
+    public function deleteAny(User $user): bool
+    {
+        return $user->isOfficeStaff();
+    }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PublishStatus;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,6 +50,12 @@ class Post extends Model implements HasMedia
             if ($post->category_id !== null && Schema::hasTable('category_post')) {
                 $post->categories()->syncWithoutDetaching([$post->category_id]);
             }
+
+            HandleInertiaRequests::clearSharedCaches();
+        });
+
+        static::deleted(function (): void {
+            HandleInertiaRequests::clearSharedCaches();
         });
     }
 

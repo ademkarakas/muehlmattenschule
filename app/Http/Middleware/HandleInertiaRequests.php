@@ -10,11 +10,28 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Support\SeoData;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public const CACHE_KEY_NAV_PAGES = 'mms:shared:navigation_pages';
+
+    public const CACHE_KEY_RUBRIKEN = 'mms:shared:rubriken';
+
+    public const CACHE_KEY_ANNOUNCEMENTS = 'mms:shared:announcements';
+
+    /**
+     * Leert alle gemeinsam genutzten Navigations-, Rubriken- und Ankündigungs-Caches.
+     */
+    public static function clearSharedCaches(): void
+    {
+        Cache::forget(self::CACHE_KEY_NAV_PAGES);
+        Cache::forget(self::CACHE_KEY_RUBRIKEN);
+        Cache::forget(self::CACHE_KEY_ANNOUNCEMENTS);
+    }
+
     /**
      * Das Root-Blade-Template für Inertia-Antworten.
      *
@@ -40,83 +57,110 @@ class HandleInertiaRequests extends Middleware
     {
         $school = SeoData::schoolSettings();
 
-        $announcements = Schema::hasTable('announcements')
-            ? Announcement::query()
-                ->currentlyVisible()
-                ->orderByDesc('level')
-                ->latest()
-                ->get(['id', 'text', 'level', 'link_url', 'link_label'])
-                ->map(fn (Announcement $item): array => [
-                    'id' => $item->id,
-                    'text' => $item->text,
-                    'level' => $item->level->value,
-                    'linkUrl' => $item->link_url,
-                    'linkLabel' => $item->link_label,
-                ])
-                ->all()
-            : [];
+        $announcements = Cache::remember(
+            self::CACHE_KEY_ANNOUNCEMENTS,
+            now()->addMinutes(2),
+            static function (): array {
+                if (! Schema::hasTable('announcements')) {
+                    return [];
+                }
 
-        $hasMenuGroup = Schema::hasTable('pages') && Schema::hasColumn('pages', 'menu_group');
-        $navigationPages = Schema::hasTable('pages')
-            ? Page::query()
-                ->published()
-                ->orderBy('menu_order')
-                ->get($hasMenuGroup ? ['title', 'slug', 'section', 'menu_group'] : ['title', 'slug', 'section'])
-                ->groupBy('section')
-                ->map(fn ($items): array => $items->map(fn (Page $page): array => [
-                    'title' => $page->title,
-                    'slug' => $page->slug,
-                    'section' => $page->section,
-                    'menuGroup' => $hasMenuGroup ? $page->menu_group : null,
-                ])->values()->all())
-                ->all()
-            : [];
-
-        $rubriken = [
-            'totalPosts' => 0,
-            'categories' => [],
-            'classes' => [],
-        ];
-
-        if (Schema::hasTable('posts') && Schema::hasTable('categories')) {
-            $hasPivot = Schema::hasTable('category_post');
-            $alleCat = Category::query()->where('slug', 'alle-beitraege')->first();
-
-            if ($alleCat !== null && $hasPivot) {
-                $rubriken['totalPosts'] = $alleCat->allPosts()->published()->count();
-            } else {
-                $rubriken['totalPosts'] = Post::query()->published()->count();
+                return Announcement::query()
+                    ->currentlyVisible()
+                    ->orderByDesc('level')
+                    ->latest()
+                    ->get(['id', 'text', 'level', 'link_url', 'link_label'])
+                    ->map(fn (Announcement $item): array => [
+                        'id' => $item->id,
+                        'text' => $item->text,
+                        'level' => $item->level->value,
+                        'linkUrl' => $item->link_url,
+                        'linkLabel' => $item->link_label,
+                    ])
+                    ->all();
             }
+        );
 
-            $rubriken['categories'] = Category::query()
-                ->where('slug', '!=', 'alle-beitraege')
-                ->withCount([
-                    ($hasPivot ? 'allPosts' : 'posts').' as posts_count' => fn ($q) => $q->published(),
-                ])
-                ->orderBy('name')
-                ->get(['id', 'name', 'slug', 'color'])
-                ->map(fn (Category $cat): array => [
-                    'name' => $cat->name,
-                    'slug' => $cat->slug,
-                    'color' => $cat->color,
-                    'count' => (int) $cat->posts_count,
-                ])
-                ->all();
+        $navigationPages = Cache::remember(
+            self::CACHE_KEY_NAV_PAGES,
+            now()->addMinutes(10),
+            static function (): array {
+                if (! Schema::hasTable('pages')) {
+                    return [];
+                }
 
-            $rubriken['classes'] = Post::query()
-                ->published()
-                ->whereNotNull('class_name')
-                ->where('class_name', '!=', '')
-                ->selectRaw('class_name, COUNT(*) as aggregate_count')
-                ->groupBy('class_name')
-                ->orderBy('class_name')
-                ->get()
-                ->map(fn ($row): array => [
-                    'name' => (string) $row->class_name,
-                    'count' => (int) $row->aggregate_count,
-                ])
-                ->all();
-        }
+                $hasMenuGroup = Schema::hasColumn('pages', 'menu_group');
+
+                return Page::query()
+                    ->published()
+                    ->orderBy('menu_order')
+                    ->get($hasMenuGroup ? ['title', 'slug', 'section', 'menu_group'] : ['title', 'slug', 'section'])
+                    ->groupBy('section')
+                    ->map(fn ($items): array => $items->map(fn (Page $page): array => [
+                        'title' => $page->title,
+                        'slug' => $page->slug,
+                        'section' => $page->section,
+                        'menuGroup' => $hasMenuGroup ? $page->menu_group : null,
+                    ])->values()->all())
+                    ->all();
+            }
+        );
+
+        $rubriken = Cache::remember(
+            self::CACHE_KEY_RUBRIKEN,
+            now()->addMinutes(5),
+            static function (): array {
+                $empty = [
+                    'totalPosts' => 0,
+                    'categories' => [],
+                    'classes' => [],
+                ];
+
+                if (! Schema::hasTable('posts') || ! Schema::hasTable('categories')) {
+                    return $empty;
+                }
+
+                $hasPivot = Schema::hasTable('category_post');
+                $alleCat = Category::query()->where('slug', 'alle-beitraege')->first();
+
+                if ($alleCat !== null && $hasPivot) {
+                    $empty['totalPosts'] = $alleCat->allPosts()->published()->count();
+                } else {
+                    $empty['totalPosts'] = Post::query()->published()->count();
+                }
+
+                $empty['categories'] = Category::query()
+                    ->where('slug', '!=', 'alle-beitraege')
+                    ->withCount([
+                        ($hasPivot ? 'allPosts' : 'posts').' as posts_count' => fn ($q) => $q->published(),
+                    ])
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'slug', 'color'])
+                    ->map(fn (Category $cat): array => [
+                        'name' => $cat->name,
+                        'slug' => $cat->slug,
+                        'color' => $cat->color,
+                        'count' => (int) $cat->posts_count,
+                    ])
+                    ->all();
+
+                $empty['classes'] = Post::query()
+                    ->published()
+                    ->whereNotNull('class_name')
+                    ->where('class_name', '!=', '')
+                    ->selectRaw('class_name, COUNT(*) as aggregate_count')
+                    ->groupBy('class_name')
+                    ->orderBy('class_name')
+                    ->get()
+                    ->map(fn ($row): array => [
+                        'name' => (string) $row->class_name,
+                        'count' => (int) $row->aggregate_count,
+                    ])
+                    ->all();
+
+                return $empty;
+            }
+        );
 
         $konzepteProjekte = $navigationPages['konzepte-projekte'] ?? [];
         $angebote = $navigationPages['angebote'] ?? [];

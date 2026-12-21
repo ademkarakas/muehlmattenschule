@@ -103,6 +103,27 @@ class PostController extends Controller
             $seoTitle .= " (Seite {$paginated->currentPage()})";
         }
 
+        $isFiltered = $categorySlug !== '' || $classFilter !== '';
+        $canonicalPath = $isFiltered
+            ? '/aktuelles'
+            : ($paginated->currentPage() > 1 ? '/aktuelles?page='.$paginated->currentPage() : '/aktuelles');
+
+        $seoOptions = [
+            'title' => $seoTitle,
+            'description' => 'Aktuelle Berichte aus dem Schulalltag, Ausflüge, Projekte, Feste und Neuigkeiten aus den Klassen der Mühlmattenschule Freiburg-Hochdorf.',
+            'canonicalPath' => $canonicalPath,
+            'prevUrl' => $paginated->previousPageUrl(),
+            'nextUrl' => $paginated->nextPageUrl(),
+            'breadcrumbs' => [
+                ['label' => 'Startseite', 'href' => '/'],
+                ['label' => 'Nachrichten & Klassen', 'href' => null],
+            ],
+        ];
+
+        if ($isFiltered) {
+            $seoOptions['robots'] = 'noindex, follow';
+        }
+
         return Inertia::render('posts/index', [
             'posts' => $items,
             'pagination' => [
@@ -115,17 +136,7 @@ class PostController extends Controller
             'availableClasses' => $availableClasses,
             'activeCategory' => $categorySlug !== '' ? $categorySlug : null,
             'activeClass' => $classFilter !== '' ? $classFilter : null,
-            'seo' => SeoData::make([
-                'title' => $seoTitle,
-                'description' => 'Aktuelle Berichte aus dem Schulalltag, Ausflüge, Projekte, Feste und Neuigkeiten aus den Klassen der Mühlmattenschule Freiburg-Hochdorf.',
-                'canonicalPath' => '/aktuelles',
-                'prevUrl' => $paginated->previousPageUrl(),
-                'nextUrl' => $paginated->nextPageUrl(),
-                'breadcrumbs' => [
-                    ['label' => 'Startseite', 'href' => '/'],
-                    ['label' => 'Nachrichten & Klassen', 'href' => null],
-                ],
-            ]),
+            'seo' => SeoData::make($seoOptions),
         ]);
     }
 
