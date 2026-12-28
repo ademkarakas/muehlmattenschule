@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Post;
+use App\Support\PostContentLayout;
 use App\Support\SeoData;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -129,6 +130,7 @@ class PostController extends Controller
             'pagination' => [
                 'currentPage' => $paginated->currentPage(),
                 'lastPage' => $paginated->lastPage(),
+                'total' => $paginated->total(),
                 'prevUrl' => $paginated->previousPageUrl(),
                 'nextUrl' => $paginated->nextPageUrl(),
             ],
@@ -162,13 +164,26 @@ class PostController extends Controller
 
         $galleryPhotos = $post->resolvedGalleryPhotos();
 
-        $coverUrl = $post->getFirstMediaUrl('cover', 'hero') ?: $post->getFirstMediaUrl('cover') ?: null;
+        $coverMedia = $post->getFirstMedia('cover');
+        $coverUrl = $coverMedia !== null
+            ? ($post->getFirstMediaUrl('cover', 'hero') ?: $post->getFirstMediaUrl('cover') ?: null)
+            : null;
+        $coverFileStem = $coverMedia !== null
+            ? pathinfo($coverMedia->file_name, PATHINFO_FILENAME)
+            : null;
+
+        $hasBodyContent = trim(strip_tags((string) $post->body)) !== ''
+            || preg_match('/<img\b/i', (string) $post->body) === 1;
+        $coverForLayout = ($hasBodyContent || $galleryPhotos === []) ? $coverUrl : null;
+        $layout = PostContentLayout::build((string) $post->body, $coverForLayout, $coverFileStem, $post->title);
+
+        $seoOgImage = $coverUrl ?? ($layout['photos'][0]['url'] ?? null);
         $canonicalPath = "/aktuelles/{$post->slug}";
         $canonicalUrl = SeoData::absoluteUrl($canonicalPath);
         $description = SeoData::cleanDescription($post->excerpt ?: $post->body);
         $publishedIso = ($post->published_at ?? $post->created_at)?->toIso8601String();
         $modifiedIso = ($post->updated_at ?? $post->published_at ?? $post->created_at)?->toIso8601String();
-        $imageUrl = SeoData::absoluteUrl($coverUrl ?? '/images/school/about-main.jpg');
+        $imageUrl = SeoData::absoluteUrl($seoOgImage ?? '/images/school/about-main.jpg');
 
         $isAuthenticatedStaff = request()->user() !== null;
         $authorDisplayName = $post->author?->name ?? 'mmsadmin';
@@ -198,13 +213,14 @@ class PostController extends Controller
                 ] : null,
                 'linkedAlbum' => $linkedAlbum,
                 'galleryPhotos' => $galleryPhotos,
+                'layout' => $layout,
             ],
             'seo' => SeoData::make([
                 'title' => $post->title,
                 'description' => $description,
                 'canonicalPath' => $canonicalPath,
                 'ogType' => 'article',
-                'ogImage' => $coverUrl,
+                'ogImage' => $seoOgImage,
                 'ogImageAlt' => $post->title,
                 'publishedTime' => $publishedIso,
                 'modifiedTime' => $modifiedIso,

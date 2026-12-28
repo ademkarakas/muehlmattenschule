@@ -28,11 +28,11 @@ export function RubrikenWidget({
             aria-label="Beiträge nach Rubriken"
             className="overflow-hidden rounded-2xl bg-white shadow-xs border border-slate-200/80"
         >
-            <div className="mms-card-header flex items-center justify-between gap-2 border-b border-brand-700/25 px-5 py-3.5 sm:px-6 sm:py-4">
-                <h2 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
+            <div className="mms-card-header flex items-center justify-between gap-2 px-5 py-3.5 sm:px-6 sm:py-4">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2.5">
                     <span
                         aria-hidden="true"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-xs shadow-2xs"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-xs ring-2 ring-brand-500/15"
                     >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
@@ -41,7 +41,7 @@ export function RubrikenWidget({
                     </span>
                     <span>Beiträge nach Rubriken</span>
                 </h2>
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-brand-800 shadow-2xs ring-1 ring-white/40">
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-brand-800 shadow-2xs ring-1 ring-brand-200/80">
                     {rubriken.totalPosts}
                 </span>
             </div>

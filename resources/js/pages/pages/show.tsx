@@ -1,4 +1,6 @@
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { KollegiumView } from "@/components/pages/kollegium-view";
+import { UnsereKlassenView } from "@/components/pages/unsere-klassen-view";
 import {
     PhotoLightbox,
     type LightboxImageItem,
@@ -157,6 +159,20 @@ export default function PageShow({
         }
     }
 
+    if (page.slug === "kollegium") {
+        for (const person of people) {
+            if (
+                person.avatarUrl &&
+                !allPageImages.some((existing) => existing.url === person.avatarUrl)
+            ) {
+                allPageImages.push({
+                    url: person.avatarUrl,
+                    alt: person.name,
+                });
+            }
+        }
+    }
+
     const openImageInLightbox = (url: string): void => {
         const normalizedTarget = url.replace(/^https?:\/\/[^/]+/i, "");
         const idx = allPageImages.findIndex(
@@ -182,30 +198,17 @@ export default function PageShow({
         }
     };
 
-    return (
-        <SiteLayout>
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-7 sm:py-10">
-                <Breadcrumbs />
-
-                <header className="mb-6 sm:mb-8 border-b border-slate-200 pb-5 sm:pb-6">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-brand-900 break-words hyphens-auto">
-                        {page.title}
-                    </h1>
-                    {page.summary && (
-                        <p className="mt-2 text-base sm:text-lg text-slate-600 break-words">
-                            {page.summary}
-                        </p>
-                    )}
-                </header>
-
-                <div className="space-y-6 sm:space-y-8">
-                    {page.content.map((block, index) => {
+    const renderBlocks = (blocks: PageBlock[]): ReactElement => (
+        <>
+            {blocks.map((block, index) => {
                         const content = (() => {
                             if (
                                 block.type === "image_banner" &&
                                 block.data.image_url
                             ) {
                                 const bannerUrl = block.data.image_url;
+                                const isCoverFit =
+                                    block.data.image_fit === "cover";
                                 return (
                                     <figure
                                         key={index}
@@ -216,18 +219,34 @@ export default function PageShow({
                                             onClick={() =>
                                                 openImageInLightbox(bannerUrl)
                                             }
-                                            className="group relative block aspect-[21/9] max-h-[420px] w-full overflow-hidden bg-slate-100 cursor-pointer"
+                                            className={
+                                                isCoverFit
+                                                    ? "group relative block aspect-[21/9] max-h-[420px] w-full overflow-hidden bg-slate-100 cursor-pointer"
+                                                    : "group relative flex w-full items-center justify-center overflow-hidden bg-gradient-to-br from-brand-50/45 via-slate-50 to-slate-100/70 p-3 sm:p-5 cursor-pointer"
+                                            }
                                         >
+                                            {!isCoverFit && (
+                                                <img
+                                                    src={bannerUrl}
+                                                    alt=""
+                                                    aria-hidden="true"
+                                                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-2xl"
+                                                />
+                                            )}
                                             <img
                                                 src={bannerUrl}
                                                 alt={
                                                     block.data.caption ||
                                                     page.title
                                                 }
-                                                className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                                                className={
+                                                    isCoverFit
+                                                        ? "h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                                                        : "relative z-10 mx-auto max-h-[460px] sm:max-h-[540px] w-auto max-w-full rounded-xl object-contain shadow-sm transition duration-500 group-hover:scale-[1.01]"
+                                                }
                                             />
                                             <span
-                                                className="pointer-events-none absolute right-3.5 bottom-3.5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition duration-200 group-hover:opacity-100"
+                                                className="pointer-events-none absolute right-3.5 bottom-3.5 z-20 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition duration-200 group-hover:opacity-100"
                                                 aria-hidden="true"
                                             >
                                                 <svg
@@ -994,7 +1013,45 @@ export default function PageShow({
                             </Reveal>
                         );
                     })}
-                </div>
+        </>
+    );
+
+    return (
+        <SiteLayout>
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-7 sm:py-10">
+                <Breadcrumbs />
+
+                {page.slug === "kollegium" ? (
+                    <KollegiumView
+                        page={page}
+                        people={people}
+                        onOpenImage={openImageInLightbox}
+                        renderExtraBlocks={renderBlocks}
+                    />
+                ) : page.slug === "unsere-klassen" ? (
+                    <UnsereKlassenView
+                        page={page}
+                        people={people}
+                        renderExtraBlocks={renderBlocks}
+                    />
+                ) : (
+                    <>
+                        <header className="mb-6 sm:mb-8 border-b border-slate-200 pb-5 sm:pb-6">
+                            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-brand-900 break-words hyphens-auto">
+                                {page.title}
+                            </h1>
+                            {page.summary && (
+                                <p className="mt-2 text-base sm:text-lg text-slate-600 break-words">
+                                    {page.summary}
+                                </p>
+                            )}
+                        </header>
+
+                        <div className="space-y-6 sm:space-y-8">
+                            {renderBlocks(page.content)}
+                        </div>
+                    </>
+                )}
 
                 <PhotoLightbox
                     images={allPageImages}

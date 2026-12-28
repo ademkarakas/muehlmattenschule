@@ -494,17 +494,17 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                             title={`Zur Startseite – ${school.name}`}
                             className="flex items-center gap-3 sm:gap-3.5 group min-w-0 rounded-2xl focus-visible:outline-amber-400"
                         >
-                            <span className="relative shrink-0 before:content-[''] before:absolute before:-inset-1 before:rounded-2xl before:bg-amber-400/45 before:blur-sm before:opacity-0 before:scale-90 before:transition-all before:duration-300 group-hover:before:opacity-100 group-hover:before:scale-105">
+                            <span className="relative shrink-0 before:content-[''] before:absolute before:-inset-1 before:rounded-2xl before:bg-white/25 before:blur-sm before:opacity-0 before:scale-90 before:transition-all before:duration-300 group-hover:before:opacity-100 group-hover:before:scale-105">
                                 <img
                                     src="/images/logo.png"
                                     alt={`Logo ${school.name}`}
                                     width={52}
                                     height={52}
-                                    className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-2xl bg-white p-1 ring-2 ring-white/40 shadow-md transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:-rotate-3 group-hover:ring-amber-400 group-hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.38)] object-contain"
+                                    className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-2xl bg-white p-1 ring-2 ring-white/40 shadow-md transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:-rotate-3 group-hover:ring-white/80 group-hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.38)] object-contain"
                                 />
                             </span>
                             <div className="min-w-0 transition-transform duration-300 ease-out group-hover:translate-x-1">
-                                <span className="block truncate text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-tight transition-colors duration-200 group-hover:text-amber-400">
+                                <span className="block truncate text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-tight transition-colors duration-200">
                                     {school.name}
                                 </span>
                                 <span className="block truncate text-xs sm:text-[13px] font-medium text-brand-100 transition-colors duration-200 group-hover:text-white">

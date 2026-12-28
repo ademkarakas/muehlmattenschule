@@ -1,3 +1,4 @@
+import { Pagination } from '@/components/pagination';
 import { PostCard } from '@/components/post-card';
 import { Reveal } from '@/components/reveal';
 import { RubrikenWidget } from '@/components/rubriken-widget';
@@ -291,47 +292,17 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                         </div>
                     )}
 
-                    {/* EduPage-inspirierte Paginierung direkt auf der Startseite */}
-                    {postsPagination && postsPagination.lastPage > 1 && (
-                        <nav
-                            aria-label="Nachrichten-Seitennavigation"
-                            className="mt-7 sm:mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
-                        >
-                            <div>
-                                {postsPagination.prevUrl ? (
-                                    <Link
-                                        href={postsPagination.prevUrl}
-                                        className="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-extrabold text-slate-800 hover:border-brand-400 hover:bg-brand-50"
-                                    >
-                                        ← Neuere Beiträge
-                                    </Link>
-                                ) : (
-                                    <span className="inline-flex min-h-10 items-center rounded-xl border border-slate-100 bg-slate-50 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-400">
-                                        ← Neuere Beiträge
-                                    </span>
-                                )}
-                            </div>
-
-                            <span className="text-xs sm:text-sm font-bold text-slate-600">
-                                Seite {postsPagination.currentPage} von {postsPagination.lastPage} ({postsPagination.total}{' '}
-                                Beiträge)
-                            </span>
-
-                            <div>
-                                {postsPagination.nextUrl ? (
-                                    <Link
-                                        href={postsPagination.nextUrl}
-                                        className="inline-flex min-h-10 items-center rounded-xl bg-brand-700 px-4 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-brand-800"
-                                    >
-                                        Ältere Beiträge →
-                                    </Link>
-                                ) : (
-                                    <span className="inline-flex min-h-10 items-center rounded-xl border border-slate-100 bg-slate-50 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-400">
-                                        Ältere Beiträge →
-                                    </span>
-                                )}
-                            </div>
-                        </nav>
+                    {/* Moderne, nummerierte Paginierung direkt auf der Startseite */}
+                    {postsPagination && (
+                        <Pagination
+                            currentPage={postsPagination.currentPage}
+                            lastPage={postsPagination.lastPage}
+                            total={postsPagination.total}
+                            prevUrl={postsPagination.prevUrl}
+                            nextUrl={postsPagination.nextUrl}
+                            ariaLabel="Nachrichten-Seitennavigation"
+                            buildPageHref={(page) => (page === 1 ? '/' : `/?page=${page}`)}
+                        />
                     )}
                 </section>
 
@@ -345,11 +316,11 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                         aria-label="Nächste Termine"
                         className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
                     >
-                        <div className="mms-card-header flex items-center justify-between gap-2 border-b border-brand-700/25 px-5 py-3.5 sm:px-6 sm:py-4">
-                            <h2 className="flex min-w-0 items-center gap-2.5 text-base font-extrabold text-white sm:text-lg">
+                        <div className="mms-card-header flex items-center justify-between gap-2 px-5 py-3.5 sm:px-6 sm:py-4">
+                            <h2 className="flex min-w-0 items-center gap-2.5 text-base font-extrabold text-slate-900 sm:text-lg">
                                 <span
                                     aria-hidden="true"
-                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-xs shadow-2xs"
+                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-xs ring-2 ring-brand-500/15"
                                 >
                                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
@@ -359,7 +330,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                             </h2>
                             <Link
                                 href="/termine"
-                                className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-brand-800 shadow-2xs ring-1 ring-white/40 transition hover:bg-brand-50 hover:text-brand-900"
+                                className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-brand-700 shadow-2xs ring-1 ring-brand-200/80 transition hover:bg-brand-600 hover:text-white hover:ring-brand-600"
                             >
                                 Alle →
                             </Link>
@@ -464,11 +435,11 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                             aria-label="Unterrichts- & Pausenzeiten"
                             className="overflow-hidden rounded-2xl bg-white shadow-xs border border-slate-200/80"
                         >
-                            <div className="mms-card-header flex items-center justify-between gap-2 border-b border-brand-700/25 px-5 py-3.5 sm:px-6 sm:py-4">
-                                <h2 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5 min-w-0">
+                            <div className="mms-card-header flex items-center justify-between gap-2 px-5 py-3.5 sm:px-6 sm:py-4">
+                                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2.5 min-w-0">
                                     <span
                                         aria-hidden="true"
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-xs shadow-2xs"
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-xs ring-2 ring-brand-500/15"
                                     >
                                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
@@ -478,7 +449,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                 </h2>
                                 <Link
                                     href="/unsere-schule/unterrichtszeiten"
-                                    className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-brand-800 shadow-2xs ring-1 ring-white/40 transition hover:bg-brand-50 hover:text-brand-900"
+                                    className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-brand-700 shadow-2xs ring-1 ring-brand-200/80 transition hover:bg-brand-600 hover:text-white hover:ring-brand-600"
                                 >
                                     Details →
                                 </Link>
@@ -538,17 +509,17 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
 
                     {/* 4. Kontakt- & Sekretariats-Widget im modernen Kontakt-Kartendesign */}
                     <Reveal variant="fade-up" delay={180} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-                        <div className="mms-card-header flex items-center gap-2.5 border-b border-brand-700/25 px-5 py-3.5 sm:px-6 sm:py-4">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-xs shadow-2xs" aria-hidden="true">
+                        <div className="mms-card-header flex items-center gap-2.5 px-5 py-3.5 sm:px-6 sm:py-4">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-xs ring-2 ring-brand-500/15" aria-hidden="true">
                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
                                 </svg>
                             </span>
                             <div>
-                                <span className="block text-[11px] font-extrabold uppercase tracking-wider text-brand-100">
+                                <span className="block text-[11px] font-extrabold uppercase tracking-wider text-brand-700">
                                     Schulbüro & Krankmeldung
                                 </span>
-                                <h3 className="text-base sm:text-lg font-extrabold text-white leading-tight">
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
                                     Sekretariat
                                 </h3>
                             </div>

@@ -83,11 +83,11 @@ export default function BellSchedulePage(): ReactElement {
                         aria-label="Tagesablauf und Läuteordnung"
                         className="lg:col-span-8 overflow-hidden rounded-2xl bg-white shadow-xs border border-slate-200/80"
                     >
-                        <div className="mms-card-header flex items-center justify-between gap-2 border-b border-brand-700/25 px-5 py-3.5 sm:px-6 sm:py-4">
-                            <h2 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
+                        <div className="mms-card-header flex items-center justify-between gap-2 px-5 py-3.5 sm:px-6 sm:py-4">
+                            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2.5">
                                 <span
                                     aria-hidden="true"
-                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-xs shadow-2xs"
+                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-xs ring-2 ring-brand-500/15"
                                 >
                                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
@@ -95,7 +95,7 @@ export default function BellSchedulePage(): ReactElement {
                                 </span>
                                 <span>Läuteordnung am Schulvormittag</span>
                             </h2>
-                            <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-brand-800 shadow-2xs ring-1 ring-white/40">
+                            <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-brand-800 shadow-2xs ring-1 ring-brand-200/80">
                                 {schedule.length} Zeiten
                             </span>
                         </div>
@@ -145,8 +145,8 @@ export default function BellSchedulePage(): ReactElement {
 
                     <aside className="lg:col-span-4 space-y-5">
                         <Reveal variant="fade-up" delay={100} className="overflow-hidden rounded-2xl bg-white shadow-xs border border-slate-200/80">
-                            <div className="mms-card-header border-b border-brand-700/25 px-5 py-3.5 sm:px-6 sm:py-4">
-                                <h2 className="text-base font-extrabold text-white">Hinweise für Eltern</h2>
+                            <div className="mms-card-header px-5 py-3.5 sm:px-6 sm:py-4">
+                                <h2 className="text-base font-extrabold text-slate-900">Hinweise für Eltern</h2>
                             </div>
                             <div className="p-5 sm:p-6">
                                 <ul className="space-y-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">

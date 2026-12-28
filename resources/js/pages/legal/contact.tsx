@@ -35,27 +35,13 @@ export default function ContactPage(): ReactElement {
                 <Breadcrumbs />
 
                 {/* Hero Header */}
-                <header className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-gradient-to-br from-white via-slate-50/60 to-brand-50/40 p-6 sm:p-9 shadow-xs">
-                    <div className="relative z-10">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-brand-200/70 bg-brand-50/80 px-3 py-1 text-xs font-semibold text-brand-700">
-                            <svg
-                                className="h-3.5 w-3.5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"
-                                />
-                            </svg>
-                            <span>Schulbüro &amp; Erreichbarkeit</span>
-                        </div>
-
-                        <h1 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                <header className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-md shadow-slate-900/[0.06] ring-1 ring-slate-900/[0.03]">
+                    <div
+                        className="h-1.5 w-full bg-gradient-to-r from-brand-600 via-brand-500 to-brand-400"
+                        aria-hidden="true"
+                    />
+                    <div className="relative z-10 p-6 sm:p-9">
+                        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
                             Kontakt &amp; Schulbüro
                         </h1>
 
@@ -79,10 +65,6 @@ export default function ContactPage(): ReactElement {
                             .
                         </p>
                     </div>
-
-                    {/* Dezente Hintergrund-Akzente */}
-                    <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-100/45 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-24 right-24 h-56 w-56 rounded-full bg-emerald-100/40 blur-3xl" />
                 </header>
 
                 {/* 2-Spaltiger Hauptbereich: Links Schulsekretariat (Öffnungszeiten & Kontakt), Rechts Wegbeschreibung */}
@@ -90,25 +72,22 @@ export default function ContactPage(): ReactElement {
                     {/* Linke Spalte: Schulsekretariat – Öffnungszeiten & Kontaktdaten */}
                     <Reveal
                         variant="fade-up"
-                        className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xs"
+                        className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-md shadow-slate-900/[0.06] ring-1 ring-slate-900/[0.03]"
                     >
                         {/* Sekretariat Header / Ansprechpartnerin */}
-                        <div className="p-6 sm:p-7 border-b border-slate-100 bg-gradient-to-br from-slate-50/80 via-white to-brand-50/20">
+                        <div className="mms-card-header p-6 sm:p-7">
                             <div className="flex items-center gap-4">
                                 <div
-                                    className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 via-white to-brand-100/80 text-brand-700 ring-1 ring-brand-500/20 font-extrabold text-xl sm:text-2xl tracking-tight"
+                                    className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-sm ring-2 ring-white/85 font-extrabold text-xl sm:text-2xl tracking-tight"
                                     aria-hidden="true"
                                 >
                                     SK
                                 </div>
                                 <div>
-                                    <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md border border-brand-200/60">
-                                        Schulsekretariat
-                                    </span>
-                                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
+                                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
                                         Stefanie Kremer
                                     </h2>
-                                    <p className="text-xs sm:text-sm text-slate-600">
+                                    <p className="text-xs sm:text-sm font-medium text-slate-700">
                                         Schulsekretärin · Verwaltung &
                                         Organisation
                                     </p>
@@ -145,7 +124,7 @@ export default function ContactPage(): ReactElement {
                                     {/* Telefon & Telefax */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         {/* Telefon */}
-                                        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition hover:border-brand-200 hover:bg-white">
+                                        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3.5 transition hover:border-brand-200 hover:bg-white">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15">
                                                     <svg
@@ -217,7 +196,7 @@ export default function ContactPage(): ReactElement {
                                         </div>
 
                                         {/* Telefax */}
-                                        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition hover:border-brand-200 hover:bg-white">
+                                        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3.5 transition hover:border-brand-200 hover:bg-white">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15">
                                                     <svg
@@ -290,7 +269,7 @@ export default function ContactPage(): ReactElement {
                                     </div>
 
                                     {/* E-Mail */}
-                                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition hover:border-brand-200 hover:bg-white">
+                                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3.5 transition hover:border-brand-200 hover:bg-white">
                                         <div className="flex items-center gap-3.5 min-w-0">
                                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15">
                                                 <svg
@@ -366,7 +345,7 @@ export default function ContactPage(): ReactElement {
                                     </div>
 
                                     {/* Postanschrift (einzeilig über die volle Breite) */}
-                                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition hover:border-brand-200 hover:bg-white">
+                                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3.5 transition hover:border-brand-200 hover:bg-white">
                                         <div className="flex items-center gap-3.5 min-w-0">
                                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15">
                                                 <svg
@@ -454,7 +433,7 @@ export default function ContactPage(): ReactElement {
                     <Reveal
                         variant="fade-up"
                         delay={100}
-                        className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xs"
+                        className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-md shadow-slate-900/[0.06] ring-1 ring-slate-900/[0.03]"
                     >
                         <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-slate-900">
                             <img
@@ -502,7 +481,7 @@ export default function ContactPage(): ReactElement {
 
                             <div className="mt-4 space-y-3 text-xs sm:text-sm text-slate-700">
                                 {/* Fahrrad & Fußweg */}
-                                <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition hover:border-brand-200 hover:bg-white">
+                                <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3.5 transition hover:border-brand-200 hover:bg-white">
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15">
                                         <svg
                                             className="h-5 w-5"
@@ -535,7 +514,7 @@ export default function ContactPage(): ReactElement {
                                 </div>
 
                                 {/* ÖPNV */}
-                                <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition hover:border-brand-200 hover:bg-white">
+                                <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3.5 transition hover:border-brand-200 hover:bg-white">
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15">
                                         <svg
                                             className="h-5 w-5"
@@ -575,7 +554,7 @@ export default function ContactPage(): ReactElement {
                                 </div>
 
                                 {/* Auto & Sicherheit */}
-                                <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition hover:border-brand-200 hover:bg-white">
+                                <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3.5 transition hover:border-brand-200 hover:bg-white">
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15">
                                         <svg
                                             className="h-5 w-5"

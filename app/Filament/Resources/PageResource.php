@@ -191,6 +191,14 @@ class PageResource extends Resource
                                             ->datalist(self::availableSchoolImagePaths())
                                             ->suffixAction(self::makeImageUploadAction('image_url'))
                                             ->required(),
+                                        Select::make('image_fit')
+                                            ->label('Bild-Darstellung')
+                                            ->options([
+                                                'contain' => 'Vollständig sichtbar (Standard – nichts wird abgeschnitten)',
+                                                'cover' => 'Breitbild-Banner (21:9, formatfüllend zugeschnitten)',
+                                            ])
+                                            ->default('contain')
+                                            ->native(false),
                                         TextInput::make('caption')
                                             ->label('Bildunterschrift (optional)')
                                             ->maxLength(200),

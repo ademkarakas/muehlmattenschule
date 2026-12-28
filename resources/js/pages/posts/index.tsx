@@ -1,4 +1,5 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { Pagination } from '@/components/pagination';
 import { PostCard } from '@/components/post-card';
 import { Reveal } from '@/components/reveal';
 import { RubrikenWidget } from '@/components/rubriken-widget';
@@ -12,6 +13,7 @@ export interface PostsIndexProps {
     pagination: {
         currentPage: number;
         lastPage: number;
+        total?: number;
         prevUrl: string | null;
         nextUrl: string | null;
     };
@@ -34,6 +36,21 @@ export default function PostsIndexPage({
     activeClass,
 }: PostsIndexProps): ReactElement {
     const { rubriken } = usePage<SharedInertiaProps>().props;
+
+    const buildPageHref = (page: number): string => {
+        const params = new URLSearchParams();
+        if (activeCategory) {
+            params.set('kategorie', activeCategory);
+        }
+        if (activeClass) {
+            params.set('klasse', activeClass);
+        }
+        if (page > 1) {
+            params.set('page', String(page));
+        }
+        const query = params.toString();
+        return query !== '' ? `/aktuelles?${query}` : '/aktuelles';
+    };
 
     return (
         <SiteLayout>
@@ -114,32 +131,14 @@ export default function PostsIndexPage({
                             </div>
                         )}
 
-                        {pagination.lastPage > 1 && (
-                            <nav
-                                aria-label="Seitennavigation"
-                                className="mt-8 sm:mt-10 flex items-center justify-center gap-3 sm:gap-4"
-                            >
-                                {pagination.prevUrl && (
-                                    <Link
-                                        href={pagination.prevUrl}
-                                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-brand-50"
-                                    >
-                                        ← Zurück
-                                    </Link>
-                                )}
-                                <span className="text-xs sm:text-sm font-medium text-slate-600">
-                                    Seite {pagination.currentPage} von {pagination.lastPage}
-                                </span>
-                                {pagination.nextUrl && (
-                                    <Link
-                                        href={pagination.nextUrl}
-                                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-brand-50"
-                                    >
-                                        Weiter →
-                                    </Link>
-                                )}
-                            </nav>
-                        )}
+                        <Pagination
+                            currentPage={pagination.currentPage}
+                            lastPage={pagination.lastPage}
+                            total={pagination.total}
+                            prevUrl={pagination.prevUrl}
+                            nextUrl={pagination.nextUrl}
+                            buildPageHref={buildPageHref}
+                        />
                     </div>
 
                     <aside className="lg:col-span-4 space-y-6">
