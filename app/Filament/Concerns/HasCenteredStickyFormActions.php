@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
+use Filament\Actions\Action;
+use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
@@ -68,5 +71,58 @@ trait HasCenteredStickyFormActions
     public function areFormActionsSticky(): bool
     {
         return false;
+    }
+
+    /**
+     * Markiert die Speichern-Schaltfläche auf Bearbeitungsseiten für die
+     * clientseitige Aktivierung erst bei tatsächlichen Änderungen.
+     */
+    protected function getSaveFormAction(): Action
+    {
+        return parent::getSaveFormAction()
+            ->extraAttributes([
+                'data-mms-dirty-action' => 'save',
+                'aria-disabled' => 'true',
+            ], merge: true);
+    }
+
+    /**
+     * Auf Bearbeitungsseiten verwirft „Abbrechen“ ungespeicherte Änderungen direkt im Formular
+     * und bleibt auf der Seite; auf Erstellen-Seiten bleibt das Standardverhalten erhalten.
+     */
+    protected function getCancelFormAction(): Action
+    {
+        if (! ($this instanceof EditRecord)) {
+            return parent::getCancelFormAction();
+        }
+
+        return Action::make('cancel')
+            ->label(__('filament-panels::resources/pages/edit-record.form.actions.cancel.label'))
+            ->action('discardChanges')
+            ->color('gray')
+            ->extraAttributes([
+                'data-mms-dirty-action' => 'cancel',
+                'aria-disabled' => 'true',
+            ], merge: true);
+    }
+
+    /**
+     * Stellt den zuletzt gespeicherten Datenbankzustand des Formulars wieder her
+     * und setzt beide Dirty-State-Schaltflächen zurück in den passiven Zustand.
+     */
+    #[Exposed]
+    public function discardChanges(): void
+    {
+        if (! ($this instanceof EditRecord)) {
+            return;
+        }
+
+        $this->authorizeAccess();
+        $this->resetValidation();
+        $this->getRecord()->refresh();
+        $this->fillForm();
+        $this->rememberData();
+        $this->form->dispatchClientSideStateReset();
+        $this->dispatch('mms-edit-changes-discarded', componentId: $this->getId());
     }
 }

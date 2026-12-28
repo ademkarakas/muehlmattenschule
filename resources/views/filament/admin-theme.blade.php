@@ -735,6 +735,51 @@
         background-color: var(--color-button-danger-hover-bg) !important;
     }
 
+    /* Passive/Deaktivierte Speichern- & Abbrechen-Buttons auf Bearbeitungsseiten (keine ungespeicherten Änderungen) */
+    .fi-resource-edit-record-page:not([data-mms-dirty-ready="true"]) [data-mms-dirty-action],
+    .fi-main .fi-sc-actions .fi-btn[data-mms-dirty-action]:disabled,
+    .fi-main .fi-sc-actions .fi-btn[data-mms-dirty-action][aria-disabled="true"] {
+        opacity: 0.45 !important;
+        cursor: not-allowed !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
+    .fi-resource-edit-record-page:not([data-mms-dirty-ready="true"]) [data-mms-dirty-action] {
+        pointer-events: none;
+    }
+
+    .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action]:disabled,
+    .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action][aria-disabled="true"],
+    .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action]:disabled:hover,
+    .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action][aria-disabled="true"]:hover {
+        background-color: #94a3b8 !important;
+        color: #ffffff !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
+    .dark .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action]:disabled,
+    .dark .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action][aria-disabled="true"],
+    .dark .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action]:disabled:hover,
+    .dark .fi-main .fi-sc-actions .fi-btn.fi-color-primary[data-mms-dirty-action][aria-disabled="true"]:hover {
+        background-color: #475569 !important;
+        color: #cbd5e1 !important;
+        border-color: transparent !important;
+    }
+
+    .fi-main .fi-sc-actions .fi-btn.fi-color-gray[data-mms-dirty-action]:disabled,
+    .fi-main .fi-sc-actions .fi-btn.fi-color-gray[data-mms-dirty-action][aria-disabled="true"],
+    .fi-main .fi-sc-actions .fi-btn.fi-color-gray[data-mms-dirty-action]:disabled:hover,
+    .fi-main .fi-sc-actions .fi-btn.fi-color-gray[data-mms-dirty-action][aria-disabled="true"]:hover {
+        background-color: var(--color-table-header-bg) !important;
+        border-color: var(--color-card-border) !important;
+        color: var(--color-text-tertiary) !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
     /* ==========================================================================
        5. LISTEN- & TABELLEN-KARTEN (.content-container, .filters-bar, .data-table)
        ========================================================================== */

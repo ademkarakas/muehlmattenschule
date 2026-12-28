@@ -60,6 +60,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('images/logo.png'))
             ->sidebarCollapsibleOnDesktop()
             ->unsavedChangesAlerts()
+            ->resourceCreatePageRedirect('index')
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->colors([
                 'primary' => Color::hex('#029786'),

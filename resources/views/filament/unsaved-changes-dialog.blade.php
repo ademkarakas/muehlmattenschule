@@ -228,6 +228,56 @@
             }
         };
 
+        const IGNORED_INPUT_TYPES = new Set(['hidden', 'file', 'submit', 'button', 'reset', 'search']);
+
+        const safeDomSnapshot = (formEl) => {
+            if (!formEl || typeof formEl.querySelectorAll !== 'function') {
+                return '';
+            }
+
+            try {
+                const entries = [];
+                const controls = formEl.querySelectorAll('input, textarea, select');
+
+                controls.forEach((el, index) => {
+                    if (
+                        el.closest('.fi-modal') ||
+                        el.closest('.fi-select-input-search-ctn') ||
+                        el.closest('.fi-dropdown-panel')
+                    ) {
+                        return;
+                    }
+
+                    const tag = el.tagName.toLowerCase();
+                    const type = tag === 'input' ? (el.getAttribute('type') || 'text').toLowerCase() : tag;
+
+                    if (IGNORED_INPUT_TYPES.has(type) || el.getAttribute('role') === 'searchbox') {
+                        return;
+                    }
+
+                    const key = el.getAttribute('wire:model')
+                        || el.getAttribute('wire:model.live')
+                        || el.getAttribute('wire:model.blur')
+                        || el.getAttribute('wire:model.live.blur')
+                        || el.getAttribute('name')
+                        || el.getAttribute('id')
+                        || `${tag}:${index}`;
+
+                    if (type === 'checkbox' || type === 'radio') {
+                        entries.push([key, el.checked ? '1' : '0', el.value ?? '']);
+                    } else if (tag === 'select' && el.multiple) {
+                        entries.push([key, Array.from(el.selectedOptions).map((option) => option.value).join('|')]);
+                    } else {
+                        entries.push([key, el.value ?? '']);
+                    }
+                });
+
+                return JSON.stringify(entries);
+            } catch {
+                return '';
+            }
+        };
+
         const openMiniConfirmDialog = (onConfirm) => {
             const backdrop = document.getElementById('mms-unsaved-dialog-backdrop');
             const stayBtn = document.getElementById('mms-unsaved-stay');
@@ -299,10 +349,19 @@
         };
 
         const registerTracker = ({ $wire, resolveLivewireComponentUsing }) => {
+            const componentId = $wire.__instance?.id ?? null;
+            const pageEl = $wire.__instance?.el ?? document.querySelector('.fi-resource-edit-record-page');
+            const isEditPage = Boolean(pageEl?.classList?.contains('fi-resource-edit-record-page'));
+            const getFormEl = () => pageEl?.querySelector('form#form') ?? pageEl?.querySelector('form') ?? pageEl;
+
             let baseline = safeSnapshot($wire);
+            let domBaseline = isEditPage ? safeDomSnapshot(getFormEl()) : '';
             let lastSavedDataHash = $wire.savedDataHash ?? null;
             let hasUserInteracted = false;
             let allowNavigation = false;
+            let isDestroyed = false;
+            let syncQueued = false;
+            const pendingTimers = new Set();
 
             const isComponentActive = () => {
                 if (typeof resolveLivewireComponentUsing === 'function') {
@@ -313,7 +372,7 @@
             };
 
             const isDirty = () => {
-                if (allowNavigation || !isComponentActive()) {
+                if (allowNavigation || isDestroyed || !isComponentActive()) {
                     return false;
                 }
 
@@ -325,14 +384,93 @@
                     return false;
                 }
 
-                return safeSnapshot($wire) !== baseline;
+                if (safeSnapshot($wire) !== baseline) {
+                    return true;
+                }
+
+                if (isEditPage && safeDomSnapshot(getFormEl()) !== domBaseline) {
+                    return true;
+                }
+
+                return false;
             };
+
+            const syncActionButtons = () => {
+                if (!isEditPage || !pageEl || isDestroyed) {
+                    return;
+                }
+
+                const dirty = isDirty();
+                pageEl.dataset.mmsDirtyReady = 'true';
+                pageEl.dataset.mmsDirty = dirty ? 'true' : 'false';
+
+                pageEl.querySelectorAll('[data-mms-dirty-action]').forEach((btn) => {
+                    btn.disabled = !dirty;
+                    btn.setAttribute('aria-disabled', dirty ? 'false' : 'true');
+                });
+            };
+
+            const scheduleSync = () => {
+                if (!isEditPage || isDestroyed || syncQueued) {
+                    return;
+                }
+
+                syncQueued = true;
+                queueMicrotask(() => {
+                    window.requestAnimationFrame(() => {
+                        syncQueued = false;
+                        syncActionButtons();
+                    });
+                });
+            };
+
+            const scheduleTimer = (fn, delay) => {
+                const id = window.setTimeout(() => {
+                    pendingTimers.delete(id);
+                    if (!isDestroyed) {
+                        fn();
+                    }
+                }, delay);
+                pendingTimers.add(id);
+
+                return id;
+            };
+
+            const resetBaseline = (withSettle = false) => {
+                hasUserInteracted = false;
+                baseline = safeSnapshot($wire);
+                domBaseline = isEditPage ? safeDomSnapshot(getFormEl()) : '';
+                syncActionButtons();
+
+                if (withSettle) {
+                    scheduleTimer(() => {
+                        if (!hasUserInteracted) {
+                            baseline = safeSnapshot($wire);
+                            domBaseline = isEditPage ? safeDomSnapshot(getFormEl()) : '';
+                            syncActionButtons();
+                        }
+                    }, 150);
+
+                    scheduleTimer(() => {
+                        if (!hasUserInteracted) {
+                            baseline = safeSnapshot($wire);
+                            domBaseline = isEditPage ? safeDomSnapshot(getFormEl()) : '';
+                            syncActionButtons();
+                        }
+                    }, 400);
+                }
+            };
+
+            // Sofort initialisieren (verhindert FOUC und deaktiviert Speichern/Abbrechen direkt)
+            syncActionButtons();
 
             // Nach Client-Hydration (z. B. TipTap/RichEditor, DateTimePicker, FilePond)
             // Baseline erneut abgleichen, solange der Nutzer noch nichts bearbeitet hat.
-            const settleTimer = window.setTimeout(() => {
+            scheduleTimer(() => {
                 if (!hasUserInteracted) {
                     baseline = safeSnapshot($wire);
+                    domBaseline = isEditPage ? safeDomSnapshot(getFormEl()) : '';
+                    syncActionButtons();
                 }
             }, 400);
 
@@ -341,10 +479,10 @@
                     return false;
                 }
 
-                // Klicks in Toolbar-Buttons, Toggles, Select-Optionen, FilePond-Aktionen oder Checkboxes/Radios
+                // Klicks in Toolbar-Buttons, Toggles, Select-Optionen, FilePond-Aktionen, Builder/Repeater oder Checkboxes/Radios
                 return Boolean(
                     target.closest(
-                        '.fi-fo-rich-editor button, [role="switch"], [role="option"], [role="combobox"], [role="checkbox"], [role="radio"], [data-choice], .fi-select-input, .fi-fo-field-wrp button, .filepond--action-remove-item, .filepond--drop-label, .fi-fo-date-time-picker button, select, input[type="checkbox"], input[type="radio"]'
+                        '.fi-fo-rich-editor button, .fi-fo-builder button, .fi-fo-repeater button, .fi-fo-color-picker, .fi-fo-select button, .fi-select-input-btn, [contenteditable="true"], [role="switch"], [role="option"], [role="combobox"], [role="checkbox"], [role="radio"], [data-choice], .fi-select-input, .fi-fo-field-wrp button, .filepond--action-remove-item, .filepond--drop-label, .fi-fo-date-time-picker button, select, input[type="checkbox"], input[type="radio"]'
                     )
                 );
             };
@@ -357,12 +495,21 @@
                 return Boolean(target.closest('.fi-page form, .fi-sc-form, .fi-fo-component-ctn'));
             };
 
+            const isInsideRelevantUi = (target) => {
+                if (!(target instanceof Element)) {
+                    return false;
+                }
+
+                return isInsideForm(target) || Boolean(target.closest('.fi-dropdown-panel, .fi-select-input-options-ctn'));
+            };
+
             const markBeforeEdit = (event) => {
                 if (hasUserInteracted || !isInsideForm(event.target)) {
                     return;
                 }
 
                 baseline = safeSnapshot($wire);
+                domBaseline = isEditPage ? safeDomSnapshot(getFormEl()) : '';
                 hasUserInteracted = true;
             };
 
@@ -393,11 +540,34 @@
 
             const handlePasteOrDrop = (event) => {
                 markBeforeEdit(event);
+                if (isInsideRelevantUi(event.target)) {
+                    scheduleSync();
+                }
             };
 
             const handleInputOrChange = (event) => {
                 if (!hasUserInteracted && isInsideForm(event.target)) {
                     hasUserInteracted = true;
+                }
+                if (isInsideRelevantUi(event.target)) {
+                    scheduleSync();
+                }
+            };
+
+            const handleSyncInteraction = (event) => {
+                if (isInsideRelevantUi(event.target)) {
+                    scheduleSync();
+                }
+            };
+
+            const handleFormSubmit = (event) => {
+                if (!isEditPage) {
+                    return;
+                }
+
+                if (!isDirty()) {
+                    event.preventDefault();
+                    event.stopPropagation();
                 }
             };
 
@@ -468,10 +638,36 @@
                 event.returnValue = true;
             };
 
+            const handleChangesDiscarded = (event) => {
+                const detail = event.detail;
+                const targetId = detail?.componentId ?? detail?.[0]?.componentId ?? null;
+                if (targetId && componentId && targetId !== componentId) {
+                    return;
+                }
+
+                resetBaseline(true);
+            };
+
+            let alpineEffectHandle = null;
+            if (isEditPage && window.Alpine && typeof window.Alpine.effect === 'function') {
+                try {
+                    alpineEffectHandle = window.Alpine.effect(() => {
+                        if (isDestroyed) {
+                            return;
+                        }
+                        safeSnapshot($wire);
+                        scheduleSync();
+                    });
+                } catch {
+                    alpineEffectHandle = null;
+                }
+            }
+
             let removeLivewireHook = null;
+            let removeMorphHook = null;
             if (window.Livewire && typeof window.Livewire.hook === 'function') {
                 removeLivewireHook = window.Livewire.hook('commit', ({ component, succeed }) => {
-                    if (component.id !== $wire.__instance?.id) {
+                    if (component.id !== componentId) {
                         return;
                     }
 
@@ -479,11 +675,24 @@
                         const currentHash = $wire.savedDataHash ?? null;
                         if (currentHash && currentHash !== lastSavedDataHash) {
                             lastSavedDataHash = currentHash;
-                            baseline = safeSnapshot($wire);
-                            hasUserInteracted = false;
+                            resetBaseline(true);
+
+                            return;
                         }
+
+                        scheduleSync();
                     });
                 });
+
+                if (isEditPage) {
+                    removeMorphHook = window.Livewire.hook('morph.updated', ({ component }) => {
+                        if (component?.id && componentId && component.id !== componentId) {
+                            return;
+                        }
+
+                        scheduleSync();
+                    });
+                }
             }
 
             document.addEventListener('keydown', handleKeyDown, true);
@@ -493,12 +702,29 @@
             document.addEventListener('drop', handlePasteOrDrop, true);
             document.addEventListener('input', handleInputOrChange, true);
             document.addEventListener('change', handleInputOrChange, true);
+            document.addEventListener('input', handleSyncInteraction);
+            document.addEventListener('change', handleSyncInteraction);
+            document.addEventListener('keyup', handleSyncInteraction);
+            document.addEventListener('click', handleSyncInteraction);
+            document.addEventListener('paste', handleSyncInteraction);
+            document.addEventListener('cut', handleSyncInteraction);
+            document.addEventListener('drop', handleSyncInteraction);
             document.addEventListener('click', handleLinkClick);
             document.addEventListener('livewire:navigate', handleLivewireNavigate);
             window.addEventListener('beforeunload', handleBeforeUnload);
+            window.addEventListener('mms-edit-changes-discarded', handleChangesDiscarded);
+
+            if (isEditPage && pageEl) {
+                pageEl.addEventListener('submit', handleFormSubmit, true);
+            }
 
             $wire.__instance?.addCleanup?.(() => {
-                window.clearTimeout(settleTimer);
+                isDestroyed = true;
+                pendingTimers.forEach((id) => window.clearTimeout(id));
+                pendingTimers.clear();
+                if (alpineEffectHandle && window.Alpine && typeof window.Alpine.stopEffect === 'function') {
+                    window.Alpine.stopEffect(alpineEffectHandle);
+                }
                 document.removeEventListener('keydown', handleKeyDown, true);
                 document.removeEventListener('pointerdown', handlePointerDown, true);
                 document.removeEventListener('paste', handlePasteOrDrop, true);
@@ -506,11 +732,25 @@
                 document.removeEventListener('drop', handlePasteOrDrop, true);
                 document.removeEventListener('input', handleInputOrChange, true);
                 document.removeEventListener('change', handleInputOrChange, true);
+                document.removeEventListener('input', handleSyncInteraction);
+                document.removeEventListener('change', handleSyncInteraction);
+                document.removeEventListener('keyup', handleSyncInteraction);
+                document.removeEventListener('click', handleSyncInteraction);
+                document.removeEventListener('paste', handleSyncInteraction);
+                document.removeEventListener('cut', handleSyncInteraction);
+                document.removeEventListener('drop', handleSyncInteraction);
                 document.removeEventListener('click', handleLinkClick);
                 document.removeEventListener('livewire:navigate', handleLivewireNavigate);
                 window.removeEventListener('beforeunload', handleBeforeUnload);
+                window.removeEventListener('mms-edit-changes-discarded', handleChangesDiscarded);
+                if (isEditPage && pageEl) {
+                    pageEl.removeEventListener('submit', handleFormSubmit, true);
+                }
                 if (typeof removeLivewireHook === 'function') {
                     removeLivewireHook();
+                }
+                if (typeof removeMorphHook === 'function') {
+                    removeMorphHook();
                 }
             });
         };

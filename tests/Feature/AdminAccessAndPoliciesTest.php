@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Filament\Resources\CategoryResource;
+use App\Filament\Resources\CategoryResource\Pages\CreateCategory;
+use App\Filament\Resources\UserResource;
+use App\Filament\Resources\UserResource\Pages\CreateUser;
+use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Models\Album;
 use App\Models\Announcement;
 use App\Models\Category;
@@ -15,6 +20,7 @@ use App\Models\Person;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminAccessAndPoliciesTest extends TestCase
@@ -308,5 +314,121 @@ class AdminAccessAndPoliciesTest extends TestCase
         $response->assertSee('Unterrichts- &amp; Pausenzeiten', false);
         $response->assertSee('Wartungsmodus');
         $response->assertSee('fi-tabs', false);
+    }
+
+    /**
+     * Prüft, dass das Anlegen über „Erstellen“ panelweit zur Übersichtsliste (index) weiterleitet,
+     * während „Erstellen & weiteres anlegen“ auf dem Formular bleibt.
+     */
+    public function test_creating_records_redirects_to_resource_index_page(): void
+    {
+        $schulleitung = User::factory()->schulleitung()->create();
+        $this->actingAs($schulleitung);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Test Lehrkraft',
+                'email' => 'test.lehrkraft@muehlmattenschule.de',
+                'role' => UserRole::Lehrkraft->value,
+                'class_name' => 'Klasse 1a',
+                'password' => 'SchuleTest!2026',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(UserResource::getUrl('index'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'test.lehrkraft@muehlmattenschule.de',
+            'role' => UserRole::Lehrkraft->value,
+        ]);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Zweite Lehrkraft',
+                'email' => 'zweite.lehrkraft@muehlmattenschule.de',
+                'role' => UserRole::Lehrkraft->value,
+                'class_name' => 'Klasse 1b',
+                'password' => 'SchuleTest!2026',
+            ])
+            ->call('createAnother')
+            ->assertHasNoFormErrors()
+            ->assertNoRedirect();
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'zweite.lehrkraft@muehlmattenschule.de',
+            'role' => UserRole::Lehrkraft->value,
+        ]);
+
+        Livewire::test(CreateCategory::class)
+            ->fillForm([
+                'name' => 'Projektarbeit',
+                'slug' => 'projektarbeit',
+                'color' => '#029786',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(CategoryResource::getUrl('index'));
+
+        $this->assertDatabaseHas('categories', [
+            'slug' => 'projektarbeit',
+        ]);
+    }
+
+    /**
+     * Prüft, dass Speichern und Abbrechen auf Bearbeitungsseiten für die Dirty-State-Steuerung
+     * markiert sind, Erstellen-Seiten unverändert bleiben und „discardChanges“ ungespeicherte
+     * Änderungen sowie Validierungsfehler ohne Weiterleitung zurücksetzt.
+     */
+    public function test_edit_pages_mark_save_and_cancel_actions_for_dirty_tracking_and_discard_changes(): void
+    {
+        $schulleitung = User::factory()->schulleitung()->create();
+        $lehrkraft = User::factory()->lehrkraft('Klasse 2a')->create([
+            'name' => 'Ursprüngliche Lehrkraft',
+            'email' => 'ursprung@muehlmattenschule.de',
+        ]);
+
+        $this->actingAs($schulleitung)->get("/admin/users/{$lehrkraft->id}/edit")
+            ->assertOk()
+            ->assertSee('data-mms-dirty-action="save"', false)
+            ->assertSee('data-mms-dirty-action="cancel"', false)
+            ->assertSee('aria-disabled="true"', false)
+            ->assertSee('discardChanges', false);
+
+        $this->actingAs($schulleitung)->get('/admin/users/create')
+            ->assertOk()
+            ->assertDontSee('data-mms-dirty-action="save"', false)
+            ->assertDontSee('data-mms-dirty-action="cancel"', false)
+            ->assertDontSee('discardChanges', false);
+
+        $this->actingAs($schulleitung);
+
+        Livewire::test(EditUser::class, ['record' => $lehrkraft->getRouteKey()])
+            ->fillForm([
+                'name' => 'Geänderter Name',
+                'email' => 'geaendert@muehlmattenschule.de',
+                'password' => 'NeuesPasswort!2026',
+            ])
+            ->call('discardChanges')
+            ->assertNoRedirect()
+            ->assertDispatched('mms-edit-changes-discarded')
+            ->assertSet('data.name', 'Ursprüngliche Lehrkraft')
+            ->assertSet('data.email', 'ursprung@muehlmattenschule.de')
+            ->assertSet('data.password', null);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $lehrkraft->id,
+            'name' => 'Ursprüngliche Lehrkraft',
+            'email' => 'ursprung@muehlmattenschule.de',
+        ]);
+
+        Livewire::test(EditUser::class, ['record' => $lehrkraft->getRouteKey()])
+            ->fillForm([
+                'email' => 'not-an-email',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['email'])
+            ->call('discardChanges')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.email', 'ursprung@muehlmattenschule.de');
     }
 }
