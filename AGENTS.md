@@ -20,6 +20,7 @@ Before EVERY `git commit` or `git push`, run ALL checks matching `.github/workfl
 - If **any** check fails, fix the issue first and re-run the failing check(s) before committing. **Never** commit or push with a failing or skipped CI check.
 - Note on Windows: `vendor/bin/pint` and `composer audit` require PHP 8.3 with network/readable path access; if a check fails inside a restricted sandbox, re-run it directly rather than skipping it.
 - After every `git push`, verify the triggered GitHub Actions run status (`gh run list --limit 1` / `gh run watch`) when `gh` is available so CI regressions are caught immediately.
+- Also watch for and resolve GitHub Actions deprecation/annotation warnings (e.g. outdated action majors or deprecated Node.js runtimes) during CI review; ongoing updates are also tracked via `.github/dependabot.yml`.
 
 <laravel-boost-guidelines>
 === foundation rules ===
