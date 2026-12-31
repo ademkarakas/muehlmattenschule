@@ -253,7 +253,7 @@ function FooterNavLink({ href, children }: FooterNavLinkProps): ReactElement {
     return (
         <Link
             href={href}
-            className="group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 -mx-2.5 text-brand-100/85 font-medium transition-all duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="group flex min-h-11 sm:min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-2 sm:py-1.5 -mx-2.5 text-brand-100/85 font-medium transition-all duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
             <span
                 aria-hidden="true"
@@ -295,6 +295,8 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [fontScale, setFontScale] = useState<FontScale>("normal");
     const [headerSearchQuery, setHeaderSearchQuery] = useState("");
+    const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+    const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
     const [openMobileSection, setOpenMobileSection] = useState<MobileSection>(
         () => {
             if (currentUrl.startsWith("/unsere-schule")) {
@@ -405,15 +407,48 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
 
+        const focusTimer = window.setTimeout(() => {
+            const firstFocusable =
+                mobileDrawerRef.current?.querySelector<HTMLElement>(
+                    'input:not([disabled]), button:not([disabled]), a[href]',
+                );
+            firstFocusable?.focus();
+        }, 30);
+
         const handleKeyDown = (event: KeyboardEvent): void => {
             if (event.key === "Escape") {
                 event.preventDefault();
                 setMobileOpen(false);
+                mobileMenuButtonRef.current?.focus();
+                return;
+            }
+
+            if (event.key === "Tab" && mobileDrawerRef.current) {
+                const focusables =
+                    mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+                        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                    );
+                if (focusables.length === 0) {
+                    return;
+                }
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (
+                    !event.shiftKey &&
+                    document.activeElement === last
+                ) {
+                    event.preventDefault();
+                    first.focus();
+                }
             }
         };
 
         window.addEventListener("keydown", handleKeyDown);
         return () => {
+            window.clearTimeout(focusTimer);
             document.body.style.overflow = previousOverflow;
             window.removeEventListener("keydown", handleKeyDown);
         };
@@ -434,6 +469,7 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
     const handleHeaderSearch = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         const trimmed = headerSearchQuery.trim();
+        setMobileOpen(false);
         router.get("/suche", trimmed !== "" ? { q: trimmed } : {});
     };
 
@@ -582,7 +618,7 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                                         setHeaderSearchQuery(e.target.value)
                                     }
                                     placeholder="Schulportal durchsuchen…"
-                                    className="h-10 w-full rounded-full border-2 border-amber-400 bg-white pl-4 pr-18 text-sm font-medium text-slate-800 placeholder:text-slate-400 shadow-[0_3px_12px_rgba(15,23,42,0.16)] transition-all duration-200 hover:border-amber-400 focus:border-amber-400 focus:bg-white focus:text-slate-950 focus:outline-none focus:ring-4 focus:ring-amber-400/35"
+                                    className="h-10 w-full rounded-full border-2 border-amber-400 bg-white pl-4 pr-18 text-base lg:text-sm font-medium text-slate-800 placeholder:text-slate-400 shadow-[0_3px_12px_rgba(15,23,42,0.16)] transition-all duration-200 hover:border-amber-400 focus:border-amber-400 focus:bg-white focus:text-slate-950 focus:outline-none focus:ring-4 focus:ring-amber-400/35"
                                 />
                                 {headerSearchQuery !== "" && (
                                     <button
@@ -649,6 +685,7 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                             </a>
 
                             <button
+                                ref={mobileMenuButtonRef}
                                 type="button"
                                 onClick={() => setMobileOpen((prev) => !prev)}
                                 aria-expanded={mobileOpen}
@@ -829,17 +866,57 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                             </li>
                         </ul>
 
-                        {/* Mobiles Menü mit Scroll-Container, Akkordeon-Gruppen & Schnellkontakt */}
+                        {/* Mobiles Menü mit Schnellsuche, Scroll-Container, gruppierten Akkordeon-Sektionen & Fokus-Trap */}
                         {mobileOpen && (
                             <div
+                                ref={mobileDrawerRef}
                                 id="mobile-navigation-panel"
-                                className="lg:hidden max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain py-3 space-y-1.5 text-sm font-semibold text-white"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Mobiles Hauptmenü"
+                                className="mobile-drawer-enter lg:hidden max-h-[calc(100dvh-5rem-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-2 text-sm font-semibold text-white"
                             >
-                                <div className="flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 mb-2">
+                                {/* Schnellsuche direkt im Mobilmenü (text-base verhindert iOS Safari Auto-Zoom) */}
+                                <form
+                                    onSubmit={handleHeaderSearch}
+                                    role="search"
+                                    aria-label="Mobiles Suchformular"
+                                    className="relative flex items-center pb-1"
+                                >
+                                    <label
+                                        htmlFor="mobile-drawer-search-input"
+                                        className="sr-only"
+                                    >
+                                        Schulportal durchsuchen
+                                    </label>
+                                    <input
+                                        id="mobile-drawer-search-input"
+                                        type="search"
+                                        value={headerSearchQuery}
+                                        onChange={(e) =>
+                                            setHeaderSearchQuery(e.target.value)
+                                        }
+                                        placeholder="Schulportal durchsuchen…"
+                                        className="h-11 w-full rounded-xl border-2 border-amber-400/90 bg-white pl-3.5 pr-12 text-base font-medium text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-amber-400 focus:outline-none focus:ring-3 focus:ring-amber-400/35"
+                                    />
+                                    <button
+                                        type="submit"
+                                        aria-label="Suche starten"
+                                        className="absolute right-1.5 flex h-8 w-9 items-center justify-center rounded-lg bg-amber-400 text-slate-950 active:scale-95 cursor-pointer transition"
+                                    >
+                                        <SearchIcon className="h-4.5 w-4.5" />
+                                    </button>
+                                </form>
+
+                                <div className="flex items-center justify-between rounded-xl bg-white/10 px-3 py-1.5">
                                     <span className="text-xs font-bold text-brand-100">
                                         Schriftgröße:
                                     </span>
-                                    <div className="flex items-center gap-1">
+                                    <div
+                                        role="group"
+                                        aria-label="Schriftgröße anpassen"
+                                        className="flex items-center gap-1"
+                                    >
                                         {(
                                             [
                                                 "normal",
@@ -850,13 +927,16 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                                             <button
                                                 key={scale}
                                                 type="button"
+                                                aria-pressed={
+                                                    fontScale === scale
+                                                }
                                                 onClick={() =>
                                                     updateFontScale(scale)
                                                 }
-                                                className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                                                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2.5 text-xs font-extrabold cursor-pointer transition ${
                                                     fontScale === scale
-                                                        ? "bg-white text-brand-900"
-                                                        : "text-white"
+                                                        ? "bg-amber-400 text-slate-950 shadow-2xs"
+                                                        : "text-white hover:bg-white/15"
                                                 }`}
                                             >
                                                 {scale === "normal"
@@ -914,50 +994,82 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                                             className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left font-bold text-white hover:bg-white/10 cursor-pointer"
                                         >
                                             <span>Unsere Schule</span>
-                                            <span
+                                            <svg
                                                 aria-hidden="true"
-                                                className={`text-xs transition-transform ${
+                                                viewBox="0 0 20 20"
+                                                fill="currentColor"
+                                                className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 ${
                                                     openMobileSection ===
                                                     "unsere-schule"
                                                         ? "rotate-180"
                                                         : ""
                                                 }`}
                                             >
-                                                ▾
-                                            </span>
+                                                <path
+                                                    fillRule="evenodd"
+                                                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                                                    clipRule="evenodd"
+                                                />
+                                            </svg>
                                         </button>
                                         {openMobileSection ===
                                             "unsere-schule" && (
-                                            <div className="mt-1 space-y-1 pb-1">
-                                                {navigationPages.unsereSchule.map(
-                                                    (item) => {
-                                                        const itemHref =
-                                                            resolvePageHref(
-                                                                item,
-                                                                "unsere-schule",
-                                                            );
-                                                        const itemActive =
-                                                            currentUrl ===
-                                                            itemHref;
-                                                        return (
-                                                            <Link
-                                                                key={item.slug}
-                                                                href={itemHref}
-                                                                aria-current={
-                                                                    itemActive
-                                                                        ? "page"
-                                                                        : undefined
-                                                                }
-                                                                className={`flex min-h-10 items-center rounded-lg px-3 py-2 pl-5 text-brand-50 ${
-                                                                    itemActive
-                                                                        ? "bg-white/20 font-extrabold text-white"
-                                                                        : "hover:bg-white/15"
-                                                                }`}
-                                                            >
-                                                                • {item.title}
-                                                            </Link>
-                                                        );
-                                                    },
+                                            <div className="mt-1 space-y-2 pb-1">
+                                                {unsereSchuleGroups.map(
+                                                    (groupEntry, groupIdx) => (
+                                                        <div
+                                                            key={
+                                                                groupEntry.group ??
+                                                                groupIdx
+                                                            }
+                                                            className="space-y-0.5"
+                                                        >
+                                                            {groupEntry.group && (
+                                                                <p className="px-3 pt-1.5 pb-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                                                                    {
+                                                                        groupEntry.group
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                            {groupEntry.links.map(
+                                                                (item) => {
+                                                                    const itemHref =
+                                                                        resolvePageHref(
+                                                                            item,
+                                                                            "unsere-schule",
+                                                                        );
+                                                                    const itemActive =
+                                                                        currentPath ===
+                                                                        itemHref;
+                                                                    return (
+                                                                        <Link
+                                                                            key={
+                                                                                item.slug
+                                                                            }
+                                                                            href={
+                                                                                itemHref
+                                                                            }
+                                                                            aria-current={
+                                                                                itemActive
+                                                                                    ? "page"
+                                                                                    : undefined
+                                                                            }
+                                                                            className={`flex min-h-11 items-center rounded-lg px-3 py-2 pl-5 text-brand-50 ${
+                                                                                itemActive
+                                                                                    ? "bg-white/20 font-extrabold text-white"
+                                                                                    : "hover:bg-white/15"
+                                                                            }`}
+                                                                        >
+                                                                            •{" "}
+                                                                            {
+                                                                                item.title
+                                                                            }
+                                                                        </Link>
+                                                                    );
+                                                                },
+                                                            )}
+                                                        </div>
+                                                    ),
                                                 )}
                                             </div>
                                         )}
@@ -980,48 +1092,83 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                                             className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left font-bold text-white hover:bg-white/10 cursor-pointer"
                                         >
                                             <span>Konzepte & Projekte</span>
-                                            <span
+                                            <svg
                                                 aria-hidden="true"
-                                                className={`text-xs transition-transform ${
+                                                viewBox="0 0 20 20"
+                                                fill="currentColor"
+                                                className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 ${
                                                     openMobileSection ===
                                                     "konzepte-projekte"
                                                         ? "rotate-180"
                                                         : ""
                                                 }`}
                                             >
-                                                ▾
-                                            </span>
+                                                <path
+                                                    fillRule="evenodd"
+                                                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                                                    clipRule="evenodd"
+                                                />
+                                            </svg>
                                         </button>
                                         {openMobileSection ===
                                             "konzepte-projekte" && (
-                                            <div className="mt-1 space-y-1 pb-1">
-                                                {konzepteLinks.map((item) => {
-                                                    const itemHref =
-                                                        resolvePageHref(
-                                                            item,
-                                                            "konzepte-projekte",
-                                                        );
-                                                    const itemActive =
-                                                        currentUrl === itemHref;
-                                                    return (
-                                                        <Link
-                                                            key={item.slug}
-                                                            href={itemHref}
-                                                            aria-current={
-                                                                itemActive
-                                                                    ? "page"
-                                                                    : undefined
+                                            <div className="mt-1 space-y-2 pb-1">
+                                                {konzepteGroups.map(
+                                                    (groupEntry, groupIdx) => (
+                                                        <div
+                                                            key={
+                                                                groupEntry.group ??
+                                                                groupIdx
                                                             }
-                                                            className={`flex min-h-10 items-center rounded-lg px-3 py-2 pl-5 text-brand-50 ${
-                                                                itemActive
-                                                                    ? "bg-white/20 font-extrabold text-white"
-                                                                    : "hover:bg-white/15"
-                                                            }`}
+                                                            className="space-y-0.5"
                                                         >
-                                                            • {item.title}
-                                                        </Link>
-                                                    );
-                                                })}
+                                                            {groupEntry.group && (
+                                                                <p className="px-3 pt-1.5 pb-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                                                                    {
+                                                                        groupEntry.group
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                            {groupEntry.links.map(
+                                                                (item) => {
+                                                                    const itemHref =
+                                                                        resolvePageHref(
+                                                                            item,
+                                                                            "konzepte-projekte",
+                                                                        );
+                                                                    const itemActive =
+                                                                        currentPath ===
+                                                                        itemHref;
+                                                                    return (
+                                                                        <Link
+                                                                            key={
+                                                                                item.slug
+                                                                            }
+                                                                            href={
+                                                                                itemHref
+                                                                            }
+                                                                            aria-current={
+                                                                                itemActive
+                                                                                    ? "page"
+                                                                                    : undefined
+                                                                            }
+                                                                            className={`flex min-h-11 items-center rounded-lg px-3 py-2 pl-5 text-brand-50 ${
+                                                                                itemActive
+                                                                                    ? "bg-white/20 font-extrabold text-white"
+                                                                                    : "hover:bg-white/15"
+                                                                            }`}
+                                                                        >
+                                                                            •{" "}
+                                                                            {
+                                                                                item.title
+                                                                            }
+                                                                        </Link>
+                                                                    );
+                                                                },
+                                                            )}
+                                                        </div>
+                                                    ),
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -1040,47 +1187,82 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                                             className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left font-bold text-white hover:bg-white/10 cursor-pointer"
                                         >
                                             <span>Angebote & Betreuung</span>
-                                            <span
+                                            <svg
                                                 aria-hidden="true"
-                                                className={`text-xs transition-transform ${
+                                                viewBox="0 0 20 20"
+                                                fill="currentColor"
+                                                className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 ${
                                                     openMobileSection ===
                                                     "angebote"
                                                         ? "rotate-180"
                                                         : ""
                                                 }`}
                                             >
-                                                ▾
-                                            </span>
+                                                <path
+                                                    fillRule="evenodd"
+                                                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                                                    clipRule="evenodd"
+                                                />
+                                            </svg>
                                         </button>
                                         {openMobileSection === "angebote" && (
-                                            <div className="mt-1 space-y-1 pb-1">
-                                                {angeboteLinks.map((item) => {
-                                                    const itemHref =
-                                                        resolvePageHref(
-                                                            item,
-                                                            "angebote",
-                                                        );
-                                                    const itemActive =
-                                                        currentUrl === itemHref;
-                                                    return (
-                                                        <Link
-                                                            key={item.slug}
-                                                            href={itemHref}
-                                                            aria-current={
-                                                                itemActive
-                                                                    ? "page"
-                                                                    : undefined
+                                            <div className="mt-1 space-y-2 pb-1">
+                                                {angeboteGroups.map(
+                                                    (groupEntry, groupIdx) => (
+                                                        <div
+                                                            key={
+                                                                groupEntry.group ??
+                                                                groupIdx
                                                             }
-                                                            className={`flex min-h-10 items-center rounded-lg px-3 py-2 pl-5 text-brand-50 ${
-                                                                itemActive
-                                                                    ? "bg-white/20 font-extrabold text-white"
-                                                                    : "hover:bg-white/15"
-                                                            }`}
+                                                            className="space-y-0.5"
                                                         >
-                                                            • {item.title}
-                                                        </Link>
-                                                    );
-                                                })}
+                                                            {groupEntry.group && (
+                                                                <p className="px-3 pt-1.5 pb-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                                                                    {
+                                                                        groupEntry.group
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                            {groupEntry.links.map(
+                                                                (item) => {
+                                                                    const itemHref =
+                                                                        resolvePageHref(
+                                                                            item,
+                                                                            "angebote",
+                                                                        );
+                                                                    const itemActive =
+                                                                        currentPath ===
+                                                                        itemHref;
+                                                                    return (
+                                                                        <Link
+                                                                            key={
+                                                                                item.slug
+                                                                            }
+                                                                            href={
+                                                                                itemHref
+                                                                            }
+                                                                            aria-current={
+                                                                                itemActive
+                                                                                    ? "page"
+                                                                                    : undefined
+                                                                            }
+                                                                            className={`flex min-h-11 items-center rounded-lg px-3 py-2 pl-5 text-brand-50 ${
+                                                                                itemActive
+                                                                                    ? "bg-white/20 font-extrabold text-white"
+                                                                                    : "hover:bg-white/15"
+                                                                            }`}
+                                                                        >
+                                                                            •{" "}
+                                                                            {
+                                                                                item.title
+                                                                            }
+                                                                        </Link>
+                                                                    );
+                                                                },
+                                                            )}
+                                                        </div>
+                                                    ),
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -1404,7 +1586,7 @@ export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
                         </ul>
                     </div>
                 </Reveal>
-                <div className="border-t border-white/10 py-4 px-4 text-center text-xs text-brand-200">
+                <div className="border-t border-white/10 pt-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-6 px-4 text-center text-xs text-brand-200">
                     © {new Date().getFullYear()} {school.name} Freiburg-Hochdorf
                 </div>
             </footer>

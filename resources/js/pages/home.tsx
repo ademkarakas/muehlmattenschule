@@ -123,7 +123,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                         <Reveal
                             variant="fade"
                             duration={600}
-                            className="lg:col-span-6 xl:col-span-7 relative min-h-[230px] sm:min-h-[290px] lg:min-h-[310px] border-b lg:border-b-0 lg:border-r border-slate-200/80 bg-slate-900"
+                            className="lg:col-span-6 xl:col-span-7 relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[310px] border-b lg:border-b-0 lg:border-r border-slate-200/80 bg-slate-900"
                         >
                             <div
                                 onTouchStart={handleHeroTouchStart}
@@ -136,7 +136,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                         setIsHeroPaused(false);
                                     }
                                 }}
-                                className="relative h-full w-full min-h-[230px] sm:min-h-[290px] lg:min-h-[310px] overflow-hidden"
+                                className="relative h-full w-full lg:min-h-[310px] overflow-hidden"
                             >
                                 {heroPhotos.map((photo, index) => (
                                     <img
@@ -162,7 +162,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                     type="button"
                                     onClick={showPrevHero}
                                     aria-label="Vorheriges Schulfoto"
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-950/45 text-white backdrop-blur-md transition hover:scale-105 hover:bg-brand-600 cursor-pointer"
+                                    className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-slate-950/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-brand-600 cursor-pointer"
                                 >
                                     <svg
                                         className="h-4.5 w-4.5 -ml-0.5"
@@ -178,7 +178,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                     type="button"
                                     onClick={showNextHero}
                                     aria-label="Nächstes Schulfoto"
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-950/45 text-white backdrop-blur-md transition hover:scale-105 hover:bg-brand-600 cursor-pointer"
+                                    className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-slate-950/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-brand-600 cursor-pointer"
                                 >
                                     <svg
                                         className="h-4.5 w-4.5 ml-0.5"
@@ -192,12 +192,12 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                 </button>
 
                                 {/* Untere Info- & Indikatorleiste im Foto */}
-                                <div className="absolute inset-x-4 bottom-3.5 flex items-center justify-between gap-3">
+                                <div className="absolute inset-x-3 sm:inset-x-4 bottom-2 sm:bottom-3 flex items-center justify-between gap-2 sm:gap-3">
                                     <p className="truncate text-xs sm:text-sm font-semibold text-white/95 drop-shadow-xs">
                                         {heroPhotos[heroPhotoIndex]?.alt || school.name}
                                     </p>
 
-                                    <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-950/55 px-2.5 py-1.5 backdrop-blur-xs ring-1 ring-white/15">
+                                    <div className="flex shrink-0 items-center rounded-full bg-slate-950/55 px-1 backdrop-blur-xs ring-1 ring-white/15">
                                         {heroPhotos.map((photo, index) => (
                                             <button
                                                 key={photo.url}
@@ -205,12 +205,16 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                                 onClick={() => setHeroPhotoIndex(index)}
                                                 aria-label={`Schulfoto ${index + 1} anzeigen`}
                                                 aria-current={heroPhotoIndex === index ? 'true' : undefined}
-                                                className={`h-2 rounded-full transition-all cursor-pointer ${
-                                                    heroPhotoIndex === index
-                                                        ? 'w-5 bg-white'
-                                                        : 'w-2 bg-white/50 hover:bg-white/80'
-                                                }`}
-                                            />
+                                                className="flex min-h-10 min-w-7 sm:min-h-8 sm:min-w-6 items-center justify-center cursor-pointer"
+                                            >
+                                                <span
+                                                    className={`block h-2 rounded-full transition-all ${
+                                                        heroPhotoIndex === index
+                                                            ? 'w-5 bg-white'
+                                                            : 'w-2 bg-white/50 hover:bg-white/80'
+                                                    }`}
+                                                />
+                                            </button>
                                         ))}
                                     </div>
                                 </div>
@@ -256,6 +260,62 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                     </div>
                 </div>
             </section>
+
+            {/* Mobiler Schnellzugriff (nur Smartphone/Tablet < lg), damit Termine, Pausenzeiten & Kontakt sofort erreichbar sind */}
+            <nav
+                aria-label="Schnellzugriff"
+                className="lg:hidden mx-auto max-w-[1440px] px-4 sm:px-6 pt-4"
+            >
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <Link
+                        href="/termine"
+                        className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-slate-200/85 bg-white px-3.5 py-3 text-xs font-extrabold text-slate-800 shadow-2xs active:scale-[0.98] transition hover:border-brand-300 hover:bg-brand-50/40"
+                    >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
+                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                            </svg>
+                        </span>
+                        <span className="truncate">Termine</span>
+                    </Link>
+
+                    <Link
+                        href="/unsere-schule/unterrichtszeiten"
+                        className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-slate-200/85 bg-white px-3.5 py-3 text-xs font-extrabold text-slate-800 shadow-2xs active:scale-[0.98] transition hover:border-brand-300 hover:bg-brand-50/40"
+                    >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
+                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+                            </svg>
+                        </span>
+                        <span className="truncate">Pausenzeiten</span>
+                    </Link>
+
+                    <Link
+                        href="/downloads"
+                        className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-slate-200/85 bg-white px-3.5 py-3 text-xs font-extrabold text-slate-800 shadow-2xs active:scale-[0.98] transition hover:border-brand-300 hover:bg-brand-50/40"
+                    >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
+                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                            </svg>
+                        </span>
+                        <span className="truncate">Downloads</span>
+                    </Link>
+
+                    <Link
+                        href="/kontakt"
+                        className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-slate-200/85 bg-white px-3.5 py-3 text-xs font-extrabold text-slate-800 shadow-2xs active:scale-[0.98] transition hover:border-brand-300 hover:bg-brand-50/40"
+                    >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
+                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+                            </svg>
+                        </span>
+                        <span className="truncate">Kontakt</span>
+                    </Link>
+                </div>
+            </nav>
 
             {/* Hauptbereich im EduPage-Portal-Layout (1 Beitrag pro Zeile links, Pausen/Kalender/Rubriken/Kontakt rechts) */}
             <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 sm:py-12 grid gap-8 sm:gap-10 lg:grid-cols-12">
@@ -330,7 +390,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                             </h2>
                             <Link
                                 href="/termine"
-                                className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-brand-700 shadow-2xs ring-1 ring-brand-200/80 transition hover:bg-brand-600 hover:text-white hover:ring-brand-600"
+                                className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-brand-700 shadow-2xs ring-1 ring-brand-200/80 transition hover:bg-brand-600 hover:text-white hover:ring-brand-600"
                             >
                                 Alle →
                             </Link>
@@ -394,7 +454,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                                         <a
                                                             href={event.icalUrl}
                                                             title="Termin im Kalender speichern (.ics)"
-                                                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
+                                                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
                                                         >
                                                             <svg className="h-3.5 w-3.5 text-brand-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
@@ -449,7 +509,7 @@ export default function HomePage({ posts, postsPagination, upcomingEvents, album
                                 </h2>
                                 <Link
                                     href="/unsere-schule/unterrichtszeiten"
-                                    className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-brand-700 shadow-2xs ring-1 ring-brand-200/80 transition hover:bg-brand-600 hover:text-white hover:ring-brand-600"
+                                    className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-brand-700 shadow-2xs ring-1 ring-brand-200/80 transition hover:bg-brand-600 hover:text-white hover:ring-brand-600"
                                 >
                                     Details →
                                 </Link>

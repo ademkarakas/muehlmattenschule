@@ -93,13 +93,13 @@ export function PostMediaCard({
 
         return (
             <span
-                className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition duration-200 group-hover:opacity-100"
+                className="touch-zoom-hint pointer-events-none absolute right-2.5 bottom-2.5 sm:right-3 sm:bottom-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-900/75 px-2 sm:px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold text-white opacity-90 sm:opacity-0 shadow-sm backdrop-blur-xs transition duration-200 sm:group-hover:opacity-100"
                 aria-hidden="true"
             >
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />
                 </svg>
-                <span>Vergrößern</span>
+                <span className="hidden sm:inline">Vergrößern</span>
             </span>
         );
     };

@@ -2,7 +2,7 @@ import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Reveal } from '@/components/reveal';
 import { SiteLayout } from '@/layouts/site-layout';
 import type { UpcomingEventItem } from '@/types/school';
-import type { ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 
 export interface EventsIndexProps {
     events: UpcomingEventItem[];
@@ -17,10 +17,34 @@ const EVENT_CATEGORY_LABELS: Record<string, { label: string; className: string }
 
 /**
  * Termin- und Kalenderübersicht der Mühlmattenschule, gruppiert nach Monaten,
- * inklusive iCal-Export (.ics) und Klassen-/Typ-Kennzeichnung.
+ * inklusive iCal-Export (.ics), mobiler Kategoriefilter und Klassen-/Typ-Kennzeichnung.
  */
 export default function EventsIndexPage({ events }: EventsIndexProps): ReactElement {
-    const grouped = events.reduce<Record<string, UpcomingEventItem[]>>((acc, item) => {
+    const [activeCategory, setActiveCategory] = useState<string>('all');
+
+    const availableCategories = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const event of events) {
+            if (event.category && EVENT_CATEGORY_LABELS[event.category]) {
+                counts.set(event.category, (counts.get(event.category) ?? 0) + 1);
+            }
+        }
+        return Array.from(counts.entries()).map(([key, count]) => ({
+            key,
+            count,
+            label: EVENT_CATEGORY_LABELS[key].label,
+        }));
+    }, [events]);
+
+    const filteredEvents = useMemo(
+        () =>
+            activeCategory === 'all'
+                ? events
+                : events.filter((event) => event.category === activeCategory),
+        [events, activeCategory],
+    );
+
+    const grouped = filteredEvents.reduce<Record<string, UpcomingEventItem[]>>((acc, item) => {
         const key = item.monthHeading || 'Kommende Termine';
         if (!acc[key]) {
             acc[key] = [];
@@ -54,9 +78,76 @@ export default function EventsIndexPage({ events }: EventsIndexProps): ReactElem
                     </a>
                 </header>
 
-                {events.length === 0 ? (
+                {availableCategories.length >= 2 && (
+                    <div className="relative mb-6">
+                        <div
+                            role="tablist"
+                            aria-label="Termine nach Kategorie filtern"
+                            className="-mx-4 flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-1 pr-10 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 sm:pr-0"
+                        >
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={activeCategory === 'all'}
+                                onClick={() => setActiveCategory('all')}
+                                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                                    activeCategory === 'all'
+                                        ? 'bg-brand-600 text-white shadow-2xs'
+                                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-brand-50'
+                                }`}
+                            >
+                                <span>Alle</span>
+                                <span
+                                    className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none ${
+                                        activeCategory === 'all'
+                                            ? 'bg-white/20 text-white'
+                                            : 'bg-slate-100 text-slate-600'
+                                    }`}
+                                >
+                                    {events.length}
+                                </span>
+                            </button>
+                            {availableCategories.map((cat) => {
+                                const isActive = activeCategory === cat.key;
+                                return (
+                                    <button
+                                        key={cat.key}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={isActive}
+                                        onClick={() => setActiveCategory(cat.key)}
+                                        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                                            isActive
+                                                ? 'bg-brand-600 text-white shadow-2xs'
+                                                : 'bg-white border border-slate-200 text-slate-700 hover:bg-brand-50'
+                                        }`}
+                                    >
+                                        <span>{cat.label}</span>
+                                        <span
+                                            className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none ${
+                                                isActive
+                                                    ? 'bg-white/20 text-white'
+                                                    : 'bg-slate-100 text-slate-600'
+                                            }`}
+                                        >
+                                            {cat.count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 -right-4 w-10 bg-gradient-to-l from-surface via-surface/80 to-transparent sm:hidden"
+                        />
+                    </div>
+                )}
+
+                {filteredEvents.length === 0 ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-8 sm:p-10 text-center text-slate-600">
-                        Derzeit sind keine anstehenden Termine eingetragen.
+                        {events.length === 0
+                            ? 'Derzeit sind keine anstehenden Termine eingetragen.'
+                            : 'Für diese Kategorie wurden keine Termine gefunden.'}
                     </div>
                 ) : (
                     <div className="space-y-6 sm:space-y-8">
@@ -150,7 +241,7 @@ export default function EventsIndexPage({ events }: EventsIndexProps): ReactElem
                                                 {event.icalUrl && (
                                                     <a
                                                         href={event.icalUrl}
-                                                        className="inline-flex min-h-9 self-start sm:self-center shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
+                                                        className="inline-flex min-h-11 w-full sm:w-auto sm:self-center shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
                                                     >
                                                         <svg className="h-4 w-4 text-brand-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />

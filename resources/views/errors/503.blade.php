@@ -123,7 +123,7 @@
                                 </p>
                                 <p>
                                     <span class="text-slate-500">E-Mail:</span>
-                                    <span class="font-semibold text-slate-900 select-all">{{ $info['email'] }}</span>
+                                    <span class="font-semibold text-slate-900 select-all break-all">{{ $info['email'] }}</span>
                                 </p>
                                 @if (! empty($info['office_hours']))
                                     <p class="text-xs text-slate-500 pt-0.5">
@@ -149,7 +149,7 @@
                                     @if (! empty($info['betreuung_email']))
                                         <p>
                                             <span class="text-slate-500">E-Mail:</span>
-                                            <span class="font-semibold text-slate-900 select-all">{{ $info['betreuung_email'] }}</span>
+                                            <span class="font-semibold text-slate-900 select-all break-all">{{ $info['betreuung_email'] }}</span>
                                         </p>
                                     @endif
                                     @if (! empty($info['betreuung_mobile']))

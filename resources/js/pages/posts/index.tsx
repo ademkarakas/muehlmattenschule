@@ -66,54 +66,79 @@ export default function PostsIndexPage({
                     </p>
                 </header>
 
-                {/* Filterleiste für Kategorien und Klassen (horizontal wischbar auf Smartphones) */}
-                <div
-                    role="region"
-                    aria-label="Beiträge filtern"
-                    className="-mx-4 mb-6 sm:mb-8 flex items-center gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
-                >
-                    <Link
-                        href="/aktuelles"
-                        aria-current={!activeCategory && !activeClass ? 'true' : undefined}
-                        className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 py-2 text-xs font-bold transition ${
-                            !activeCategory && !activeClass
-                                ? 'bg-brand-600 text-white shadow-2xs'
-                                : 'bg-white border border-slate-200 text-slate-700 hover:bg-brand-50'
-                        }`}
+                {/* Filterleiste für Kategorien und Klassen (horizontal wischbar auf Smartphones mit Rechts-Fade-Hinweis) */}
+                <div className="relative mb-6 sm:mb-8">
+                    <div
+                        role="region"
+                        aria-label="Beiträge filtern"
+                        className="-mx-4 flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-1 pr-10 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 sm:pr-0"
                     >
-                        Alle Beiträge
-                    </Link>
-
-                    {categories.map((cat) => (
                         <Link
-                            key={cat.slug}
-                            href={`/aktuelles?kategorie=${encodeURIComponent(cat.slug)}`}
-                            aria-current={activeCategory === cat.slug ? 'true' : undefined}
-                            className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 py-2 text-xs font-bold transition ${
-                                activeCategory === cat.slug
+                            href="/aktuelles"
+                            aria-current={!activeCategory && !activeClass ? 'true' : undefined}
+                            className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 text-xs font-bold transition ${
+                                !activeCategory && !activeClass
                                     ? 'bg-brand-600 text-white shadow-2xs'
                                     : 'bg-white border border-slate-200 text-slate-700 hover:bg-brand-50'
                             }`}
                         >
-                            {cat.name}
+                            Alle Beiträge
                         </Link>
-                    ))}
 
-                    {availableClasses.map((className) => (
-                        <Link
-                            key={className}
-                            href={`/aktuelles?klasse=${encodeURIComponent(className)}`}
-                            aria-current={activeClass === className ? 'true' : undefined}
-                            className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 py-2 text-xs font-bold transition ${
-                                activeClass === className
-                                    ? 'bg-amber-500 text-slate-950 shadow-2xs'
-                                    : 'bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100'
-                            }`}
-                        >
-                            {className}
-                        </Link>
-                    ))}
+                        {categories.map((cat) => (
+                            <Link
+                                key={cat.slug}
+                                href={`/aktuelles?kategorie=${encodeURIComponent(cat.slug)}`}
+                                aria-current={activeCategory === cat.slug ? 'true' : undefined}
+                                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 text-xs font-bold transition ${
+                                    activeCategory === cat.slug
+                                        ? 'bg-brand-600 text-white shadow-2xs'
+                                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-brand-50'
+                                }`}
+                            >
+                                {cat.name}
+                            </Link>
+                        ))}
+
+                        {availableClasses.map((className) => (
+                            <Link
+                                key={className}
+                                href={`/aktuelles?klasse=${encodeURIComponent(className)}`}
+                                aria-current={activeClass === className ? 'true' : undefined}
+                                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 text-xs font-bold transition ${
+                                    activeClass === className
+                                        ? 'bg-amber-500 text-slate-950 shadow-2xs'
+                                        : 'bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100'
+                                }`}
+                            >
+                                {className}
+                            </Link>
+                        ))}
+                    </div>
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 -right-4 w-10 bg-gradient-to-l from-surface via-surface/80 to-transparent sm:hidden"
+                    />
                 </div>
+
+                {(activeCategory || activeClass) && (
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200/80 bg-brand-50/70 px-4 py-2.5 text-xs sm:text-sm">
+                        <span className="font-semibold text-brand-900">
+                            Filter aktiv:{' '}
+                            <strong>
+                                {activeClass ??
+                                    categories.find((cat) => cat.slug === activeCategory)?.name ??
+                                    activeCategory}
+                            </strong>
+                        </span>
+                        <Link
+                            href="/aktuelles"
+                            className="inline-flex min-h-10 items-center rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-800 ring-1 ring-brand-200 transition hover:bg-brand-600 hover:text-white"
+                        >
+                            Filter zurücksetzen ×
+                        </Link>
+                    </div>
+                )}
 
                 <div className="grid gap-8 lg:grid-cols-12">
                     <div className="lg:col-span-8">

@@ -36,7 +36,7 @@ export default function ImpressumPage(): ReactElement {
                             </span>
                             <h2 className="text-base font-bold text-slate-900">Verantwortlich für diese Internetseite</h2>
                         </div>
-                        <p className="mt-2 pl-10.5">
+                        <p className="mt-2 pl-0 sm:pl-10.5">
                             <strong>{school.name}</strong> ({school.subtitle})
                             <br />
                             {school.street}
@@ -54,7 +54,7 @@ export default function ImpressumPage(): ReactElement {
                             </span>
                             <h2 className="text-base font-bold text-slate-900">Schulleitung & Vertretung</h2>
                         </div>
-                        <p className="mt-2 pl-10.5">
+                        <p className="mt-2 pl-0 sm:pl-10.5">
                             Rektorin: Diana Blum
                             <br />
                             Konrektorin: Sabine Caputo
@@ -70,7 +70,7 @@ export default function ImpressumPage(): ReactElement {
                             </span>
                             <h2 className="text-base font-bold text-slate-900">Kontakt</h2>
                         </div>
-                        <p className="mt-2 pl-10.5">
+                        <p className="mt-2 pl-0 sm:pl-10.5">
                             Telefon: {school.phone}
                             <br />
                             Telefax: +49 7665 932081
@@ -94,7 +94,7 @@ export default function ImpressumPage(): ReactElement {
                             </span>
                             <h2 className="text-base font-bold text-slate-900">Schulträger</h2>
                         </div>
-                        <p className="mt-2 pl-10.5">
+                        <p className="mt-2 pl-0 sm:pl-10.5">
                             Stadt Freiburg im Breisgau – Amt für Schule und Bildung
                             <br />
                             Rathausplatz 2–4, 79098 Freiburg im Breisgau
@@ -110,7 +110,7 @@ export default function ImpressumPage(): ReactElement {
                             </span>
                             <h2 className="text-base font-bold text-slate-900">Zuständige Aufsichtsbehörde</h2>
                         </div>
-                        <p className="mt-2 pl-10.5">
+                        <p className="mt-2 pl-0 sm:pl-10.5">
                             Staatliches Schulamt Freiburg
                             <br />
                             Ottmannstraße 22, 79100 Freiburg im Breisgau

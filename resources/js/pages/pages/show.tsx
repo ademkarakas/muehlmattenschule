@@ -246,7 +246,7 @@ export default function PageShow({
                                                 }
                                             />
                                             <span
-                                                className="pointer-events-none absolute right-3.5 bottom-3.5 z-20 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition duration-200 group-hover:opacity-100"
+                                                className="touch-zoom-hint pointer-events-none absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-white opacity-90 sm:opacity-0 shadow-sm backdrop-blur-xs transition duration-200 sm:group-hover:opacity-100"
                                                 aria-hidden="true"
                                             >
                                                 <svg
@@ -262,7 +262,7 @@ export default function PageShow({
                                                         d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
                                                     />
                                                 </svg>
-                                                <span>Vergrößern</span>
+                                                <span className="hidden sm:inline">Vergrößern</span>
                                             </span>
                                         </button>
                                         {block.data.caption && (
@@ -338,7 +338,7 @@ export default function PageShow({
                                                             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                                                         />
                                                         <span
-                                                            className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-xs transition duration-200 group-hover:opacity-100"
+                                                            className="touch-zoom-hint pointer-events-none absolute right-2.5 bottom-2.5 sm:right-3 sm:bottom-3 inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2 sm:px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold text-white opacity-90 sm:opacity-0 backdrop-blur-xs transition duration-200 sm:group-hover:opacity-100"
                                                             aria-hidden="true"
                                                         >
                                                             <svg
@@ -354,7 +354,7 @@ export default function PageShow({
                                                                     d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
                                                                 />
                                                             </svg>
-                                                            <span>
+                                                            <span className="hidden sm:inline">
                                                                 Vergrößern
                                                             </span>
                                                         </span>
@@ -496,7 +496,7 @@ export default function PageShow({
                                                                 }
                                                             />
                                                             <span
-                                                                className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-xs transition duration-200 group-hover:opacity-100"
+                                                                className="touch-zoom-hint pointer-events-none absolute right-2.5 bottom-2.5 sm:right-3 sm:bottom-3 inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2 sm:px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold text-white opacity-90 sm:opacity-0 backdrop-blur-xs transition duration-200 sm:group-hover:opacity-100"
                                                                 aria-hidden="true"
                                                             >
                                                                 <svg
@@ -512,7 +512,7 @@ export default function PageShow({
                                                                         d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
                                                                     />
                                                                 </svg>
-                                                                <span>
+                                                                <span className="hidden sm:inline">
                                                                     Vergrößern
                                                                 </span>
                                                             </span>
@@ -632,7 +632,7 @@ export default function PageShow({
                                                     key={idx}
                                                     className="group p-4"
                                                 >
-                                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-slate-900">
+                                                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-1 font-bold text-slate-900 active:bg-slate-50">
                                                         <span>
                                                             {item.question}
                                                         </span>

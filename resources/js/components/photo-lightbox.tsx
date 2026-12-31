@@ -128,6 +128,12 @@ export function PhotoLightbox({
         touchStartX.current = null;
         touchStartY.current = null;
 
+        // Vertikales Wischen nach unten schließt die Großansicht (Swipe-to-Dismiss)
+        if (deltaY > 80 && Math.abs(deltaY) > Math.abs(deltaX) * 1.4) {
+            onClose();
+            return;
+        }
+
         // Horizontales Wischen erkennen (mind. 40px und stärker als vertikales Scrollen)
         if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
             if (deltaX < 0) {
@@ -144,22 +150,42 @@ export function PhotoLightbox({
             role="dialog"
             aria-modal="true"
             aria-label={current.alt || 'Großansicht'}
-            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 sm:p-8 select-none cursor-zoom-out"
+            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-950/92 backdrop-blur-md px-3 sm:px-8 pt-[calc(4.25rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] sm:py-8 select-none cursor-zoom-out"
             onClick={onClose}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
-            {/* Bildzähler oben links */}
-            {total > 1 && (
-                <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="fixed top-4 left-4 sm:top-5 sm:left-5 z-20 rounded-full border border-white/20 bg-slate-900/80 px-3.5 py-1.5 text-xs font-extrabold text-white backdrop-blur-md cursor-default"
-                >
-                    {activeIndex + 1} / {total}
-                </div>
-            )}
+            {/* Feste obere Steuerleiste (Safe-Area-kompatibel, kein Abschneiden am Bildschirmrand) */}
+            <div
+                onClick={(e) => e.stopPropagation()}
+                className="fixed top-0 inset-x-0 z-20 flex items-center justify-between gap-3 bg-gradient-to-b from-slate-950/85 via-slate-950/45 to-transparent px-3 sm:px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 cursor-default"
+            >
+                {total > 1 ? (
+                    <div className="rounded-full border border-white/20 bg-slate-900/80 px-3.5 py-1.5 text-xs font-extrabold text-white backdrop-blur-md tabular-nums">
+                        {activeIndex + 1} / {total}
+                    </div>
+                ) : (
+                    <span />
+                )}
 
-            {/* Linker Pfeil-Button */}
+                <button
+                    ref={closeButtonRef}
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onClose();
+                    }}
+                    aria-label="Foto schließen"
+                    title="Schließen (Esc)"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white/80 bg-slate-900/90 text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-brand-600 hover:border-white focus:outline-2 focus:outline-brand-400 cursor-pointer"
+                >
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            {/* Linker Pfeil-Button (Desktop & Tablet) */}
             {total > 1 && (
                 <button
                     type="button"
@@ -168,10 +194,10 @@ export function PhotoLightbox({
                         showPrev();
                     }}
                     aria-label="Vorheriges Foto"
-                    className="fixed left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-full border border-white/25 bg-slate-900/75 text-white shadow-xl backdrop-blur-md transition duration-200 hover:scale-110 hover:bg-brand-600 hover:border-brand-400 focus:outline-2 focus:outline-brand-400 cursor-pointer"
+                    className="hidden sm:flex fixed left-4 lg:left-6 top-1/2 -translate-y-1/2 z-20 h-13 w-13 lg:h-14 lg:w-14 items-center justify-center rounded-full border border-white/25 bg-slate-900/75 text-white shadow-xl backdrop-blur-md transition duration-200 hover:scale-110 hover:bg-brand-600 hover:border-brand-400 focus:outline-2 focus:outline-brand-400 cursor-pointer"
                 >
                     <svg
-                        className="h-6 w-6 sm:h-7 sm:w-7 -ml-0.5"
+                        className="h-7 w-7 -ml-0.5"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -182,41 +208,53 @@ export function PhotoLightbox({
                 </button>
             )}
 
-            {/* Hauptbild + direkter ×-Button an der oberen rechten Bildecke + Bildunterschrift */}
+            {/* Hauptbild + Bildunterschrift */}
             <div
-                className="relative flex flex-col max-h-[82dvh] sm:max-h-[86dvh] max-w-[94vw] sm:max-w-[84vw] items-center justify-center cursor-default"
+                className="relative flex flex-col max-h-full max-w-[96vw] sm:max-w-[82vw] items-center justify-center cursor-default"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="relative inline-flex items-center justify-center">
-                    <img
-                        src={current.url}
-                        alt={current.alt}
-                        className="max-h-[72dvh] sm:max-h-[80dvh] max-w-[92vw] sm:max-w-[80vw] rounded-2xl bg-white/95 object-contain shadow-2xl ring-1 ring-white/20"
-                    />
-                    <button
-                        ref={closeButtonRef}
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onClose();
-                        }}
-                        aria-label="Foto schließen"
-                        title="Schließen (Esc)"
-                        className="absolute -top-3.5 -right-3.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-slate-900 text-white shadow-lg transition hover:scale-110 hover:bg-brand-600 focus:outline-2 focus:outline-brand-400 cursor-pointer"
-                    >
-                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
+                <img
+                    src={current.url}
+                    alt={current.alt}
+                    className="max-h-[62dvh] sm:max-h-[78dvh] max-w-[94vw] sm:max-w-[80vw] rounded-2xl bg-white/95 object-contain shadow-2xl ring-1 ring-white/20"
+                />
                 {current.alt && (
-                    <p className="mt-3 max-w-2xl rounded-xl bg-slate-900/75 px-4 py-2 text-center text-xs sm:text-sm font-medium text-slate-100 backdrop-blur-xs">
+                    <p className="mt-3 max-w-2xl rounded-xl bg-slate-900/75 px-3.5 py-2 text-center text-xs sm:text-sm font-medium text-slate-100 backdrop-blur-xs">
                         {current.alt}
                     </p>
                 )}
+
+                {/* Kompakte mobile Steuerleiste unter dem Bild (verdeckt das Foto nicht) */}
+                {total > 1 && (
+                    <div className="mt-3 flex sm:hidden w-full max-w-xs items-center justify-between gap-2">
+                        <button
+                            type="button"
+                            onClick={showPrev}
+                            aria-label="Vorheriges Foto"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-white/25 bg-slate-900/80 px-4 text-xs font-bold text-white backdrop-blur-md active:bg-brand-600 cursor-pointer"
+                        >
+                            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                            <span>Zurück</span>
+                        </button>
+                        <span className="text-[11px] font-medium text-white/65">Wischen</span>
+                        <button
+                            type="button"
+                            onClick={showNext}
+                            aria-label="Nächstes Foto"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-white/25 bg-slate-900/80 px-4 text-xs font-bold text-white backdrop-blur-md active:bg-brand-600 cursor-pointer"
+                        >
+                            <span>Weiter</span>
+                            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                )}
             </div>
 
-            {/* Rechter Pfeil-Button */}
+            {/* Rechter Pfeil-Button (Desktop & Tablet) */}
             {total > 1 && (
                 <button
                     type="button"
@@ -225,10 +263,10 @@ export function PhotoLightbox({
                         showNext();
                     }}
                     aria-label="Nächstes Foto"
-                    className="fixed right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-full border border-white/25 bg-slate-900/75 text-white shadow-xl backdrop-blur-md transition duration-200 hover:scale-110 hover:bg-brand-600 hover:border-brand-400 focus:outline-2 focus:outline-brand-400 cursor-pointer"
+                    className="hidden sm:flex fixed right-4 lg:right-6 top-1/2 -translate-y-1/2 z-20 h-13 w-13 lg:h-14 lg:w-14 items-center justify-center rounded-full border border-white/25 bg-slate-900/75 text-white shadow-xl backdrop-blur-md transition duration-200 hover:scale-110 hover:bg-brand-600 hover:border-brand-400 focus:outline-2 focus:outline-brand-400 cursor-pointer"
                 >
                     <svg
-                        className="h-6 w-6 sm:h-7 sm:w-7 ml-0.5"
+                        className="h-7 w-7 ml-0.5"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"

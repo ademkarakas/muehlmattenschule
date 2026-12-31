@@ -180,7 +180,7 @@ export function AnnouncementModal({
                     onClick={handleReopen}
                     aria-label="Aktuelle Schulankündigung erneut öffnen"
                     title="Aktuelle Ankündigung anzeigen"
-                    className="fixed bottom-5 left-5 sm:bottom-7 sm:left-7 z-40 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-slate-900 px-4.5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xl ring-2 ring-amber-400 transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-brand-800 hover:shadow-2xl active:scale-95 cursor-pointer group"
+                    className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-[calc(1rem+env(safe-area-inset-left))] sm:bottom-7 sm:left-7 z-40 inline-flex min-h-11 max-w-[calc(100vw-6.5rem)] items-center gap-2 sm:gap-2.5 rounded-full bg-slate-900 px-3.5 py-2 sm:px-4.5 sm:py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xl ring-2 ring-amber-400 transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-brand-800 hover:shadow-2xl active:scale-95 cursor-pointer group"
                 >
                     <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
@@ -188,7 +188,7 @@ export function AnnouncementModal({
                     </span>
 
                     <svg
-                        className="h-4.5 w-4.5 shrink-0 text-amber-400 transition-transform duration-200 group-hover:-rotate-12"
+                        className="h-4 w-4 sm:h-4.5 sm:w-4.5 shrink-0 text-amber-400 transition-transform duration-200 group-hover:-rotate-12"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -202,7 +202,11 @@ export function AnnouncementModal({
                         />
                     </svg>
 
-                    <span className="text-white">
+                    <span className="truncate text-white sm:hidden">
+                        Mitteilung
+                        {importantAnnouncements.length > 1 ? ` (${importantAnnouncements.length})` : ''}
+                    </span>
+                    <span className="hidden truncate text-white sm:inline">
                         Wichtige Mitteilung
                         {importantAnnouncements.length > 1 ? ` (${importantAnnouncements.length})` : ''}
                     </span>
@@ -218,14 +222,14 @@ export function AnnouncementModal({
                     aria-labelledby="announcement-modal-title"
                     aria-describedby="announcement-modal-body"
                     onClick={handleClose}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4 sm:p-6 lg:p-10 overflow-y-auto"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-3 sm:p-6 lg:p-10"
                 >
                     <div
                         onClick={(event) => event.stopPropagation()}
-                        className="relative w-full max-w-2xl lg:max-w-3xl overflow-hidden rounded-3xl border-t-4 border-amber-400 bg-white shadow-[0_32px_90px_-12px_rgba(15,23,42,0.62)] ring-1 ring-slate-900/10 my-auto"
+                        className="relative flex max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] w-full max-w-2xl lg:max-w-3xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border-t-4 border-amber-400 bg-white shadow-[0_32px_90px_-12px_rgba(15,23,42,0.62)] ring-1 ring-slate-900/10"
                     >
                         {/* Kopfbereich im originalen Logo-Türkis (#029786) mit offiziellem Schullogo & gut sichtbarem Schließen-Kreuz (×) */}
-                        <div className="relative bg-gradient-to-r from-brand-700 via-brand-500 to-brand-700 px-6 py-5 sm:px-9 sm:py-6 text-white">
+                        <div className="relative shrink-0 bg-gradient-to-r from-brand-700 via-brand-500 to-brand-700 px-4 py-4 sm:px-9 sm:py-6 text-white">
                             <div className="flex items-center justify-between gap-4">
                                 <div className="flex items-center gap-4 sm:gap-5 min-w-0">
                                     <div className="relative shrink-0">
@@ -299,7 +303,7 @@ export function AnnouncementModal({
                         {/* Großzügiger Mitteilungsinhalt */}
                         <div
                             id="announcement-modal-body"
-                            className="max-h-[72dvh] overflow-y-auto p-6 sm:p-9 space-y-5 bg-gradient-to-b from-white via-white to-brand-50/25"
+                            className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-9 space-y-4 sm:space-y-5 bg-gradient-to-b from-white via-white to-brand-50/25"
                         >
                             {importantAnnouncements.map((item) => (
                                 <div

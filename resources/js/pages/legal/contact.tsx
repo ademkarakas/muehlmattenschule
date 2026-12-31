@@ -160,7 +160,7 @@ export default function ContactPage(): ReactElement {
                                                     )
                                                 }
                                                 aria-label="Telefonnummer kopieren"
-                                                className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700"
+                                                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700 cursor-pointer"
                                                 title="Nummer kopieren"
                                             >
                                                 {copiedField === "phone" ? (
@@ -232,7 +232,7 @@ export default function ContactPage(): ReactElement {
                                                     )
                                                 }
                                                 aria-label="Faxnummer kopieren"
-                                                className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700"
+                                                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700 cursor-pointer"
                                                 title="Fax kopieren"
                                             >
                                                 {copiedField === "fax" ? (
@@ -293,7 +293,7 @@ export default function ContactPage(): ReactElement {
                                                 </span>
                                                 <a
                                                     href={`mailto:${school.email}`}
-                                                    className="block truncate text-xs sm:text-sm font-bold text-slate-900 hover:text-brand-700 transition select-all"
+                                                    className="block break-all text-xs sm:text-sm font-bold text-slate-900 hover:text-brand-700 transition select-all"
                                                     title={school.email}
                                                 >
                                                     {school.email}
@@ -309,7 +309,7 @@ export default function ContactPage(): ReactElement {
                                                 )
                                             }
                                             aria-label="E-Mail-Adresse kopieren"
-                                            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700"
+                                            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700 cursor-pointer"
                                             title="E-Mail kopieren"
                                         >
                                             {copiedField === "email" ? (
@@ -373,7 +373,7 @@ export default function ContactPage(): ReactElement {
                                                     Adresse
                                                 </span>
                                                 <span
-                                                    className="block truncate text-xs sm:text-sm font-bold text-slate-900 select-all"
+                                                    className="block break-words text-xs sm:text-sm font-bold text-slate-900 select-all"
                                                     title={`${school.street}, ${school.zip_city}`}
                                                 >
                                                     {school.street},{" "}
@@ -390,7 +390,7 @@ export default function ContactPage(): ReactElement {
                                                 )
                                             }
                                             aria-label="Adresse kopieren"
-                                            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700"
+                                            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-500 shadow-2xs transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700 cursor-pointer"
                                             title="Adresse kopieren"
                                         >
                                             {copiedField === "address" ? (
@@ -424,6 +424,40 @@ export default function ContactPage(): ReactElement {
                                             )}
                                         </button>
                                     </div>
+                                </div>
+
+                                <div
+                                    aria-live="polite"
+                                    className="mt-3 min-h-6 text-right"
+                                >
+                                    {copiedField && (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
+                                            <svg
+                                                className="h-3.5 w-3.5"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                                strokeWidth="2.4"
+                                                aria-hidden="true"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    d="M4.5 12.75l6 6 9-13.5"
+                                                />
+                                            </svg>
+                                            <span>
+                                                {copiedField === "phone"
+                                                    ? "Telefonnummer"
+                                                    : copiedField === "fax"
+                                                      ? "Faxnummer"
+                                                      : copiedField === "email"
+                                                        ? "E-Mail-Adresse"
+                                                        : "Adresse"}{" "}
+                                                in die Zwischenablage kopiert
+                                            </span>
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         </div>

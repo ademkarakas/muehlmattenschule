@@ -286,7 +286,7 @@ export function UnsereKlassenView({
             {availableGrades.length > 0 && (
                 <div className="rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:p-3 shadow-2xs">
                     <div
-                        className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap"
+                        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap"
                         role="tablist"
                         aria-label="Jahrgangsstufe filtern"
                     >
@@ -295,7 +295,7 @@ export function UnsereKlassenView({
                             role="tab"
                             aria-selected={activeGrade === "all"}
                             onClick={() => setActiveGrade("all")}
-                            className={`inline-flex shrink-0 min-h-10 items-center rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                            className={`inline-flex shrink-0 min-h-11 items-center rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
                                 activeGrade === "all"
                                     ? "bg-slate-900 text-white shadow-xs"
                                     : "bg-slate-100/90 text-slate-700 ring-1 ring-slate-200/80 hover:bg-slate-200/80"
@@ -315,7 +315,7 @@ export function UnsereKlassenView({
                                     role="tab"
                                     aria-selected={isActive}
                                     onClick={() => setActiveGrade(grade)}
-                                    className={`inline-flex shrink-0 min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                                    className={`inline-flex shrink-0 min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
                                         isActive
                                             ? theme.tabActive
                                             : theme.tabInactive

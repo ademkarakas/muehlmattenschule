@@ -277,7 +277,7 @@ export function KollegiumView({
                             aria-hidden="true"
                         />
                         <span
-                            className="pointer-events-none absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition duration-200 group-hover:opacity-100"
+                            className="touch-zoom-hint pointer-events-none absolute right-3 top-3 sm:right-4 sm:top-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-white opacity-90 sm:opacity-0 shadow-sm backdrop-blur-xs transition duration-200 sm:group-hover:opacity-100"
                             aria-hidden="true"
                         >
                             <svg
@@ -293,7 +293,7 @@ export function KollegiumView({
                                     d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
                                 />
                             </svg>
-                            <span>Vergrößern</span>
+                            <span className="hidden sm:inline">Vergrößern</span>
                         </span>
                         {bannerBlock.data.caption && (
                             <span className="pointer-events-none absolute inset-x-0 bottom-0 px-5 sm:px-8 py-4 text-left text-xs sm:text-sm font-medium text-white/95">
@@ -484,14 +484,14 @@ export function KollegiumView({
                                     }
                                     placeholder="Lehrkraft oder Klasse suchen…"
                                     aria-label="Lehrkräfte durchsuchen"
-                                    className="min-h-10 w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-10 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                                 />
                                 {teacherQuery && (
                                     <button
                                         type="button"
                                         onClick={() => setTeacherQuery("")}
                                         aria-label="Suche leeren"
-                                        className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                                        className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
                                     >
                                         <svg
                                             className="h-4 w-4"
@@ -543,7 +543,7 @@ export function KollegiumView({
                                     return (
                                         <div
                                             key={person.id}
-                                            className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 sm:px-6 py-4 transition hover:bg-slate-50/80 md:odd:border-r md:odd:border-slate-100"
+                                            className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 border-b border-slate-100 px-4 sm:px-6 py-4 transition hover:bg-slate-50/80 md:odd:border-r md:odd:border-slate-100"
                                         >
                                             <div className="flex items-center gap-3.5 min-w-0">
                                                 <span
@@ -709,7 +709,7 @@ export function KollegiumView({
                                         className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.03]"
                                     />
                                     <span
-                                        className="pointer-events-none absolute right-3.5 bottom-3.5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition duration-200 group-hover:opacity-100"
+                                        className="touch-zoom-hint pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white opacity-90 sm:opacity-0 shadow-sm backdrop-blur-xs transition duration-200 sm:group-hover:opacity-100"
                                         aria-hidden="true"
                                     >
                                         Vergrößern

@@ -52,7 +52,7 @@ export function ScrollToTop(): ReactElement {
             onClick={scrollToTop}
             aria-label="Nach oben scrollen"
             title="Nach oben scrollen"
-            className={`fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40 flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-full bg-white/95 text-brand-700 shadow-xl backdrop-blur-md ring-1 ring-slate-900/10 transition-all duration-300 hover:scale-110 hover:text-brand-900 hover:shadow-2xl active:scale-95 cursor-pointer group ${
+            className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] sm:bottom-7 sm:right-7 z-40 flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-full bg-white/95 text-brand-700 shadow-xl backdrop-blur-md ring-1 ring-slate-900/10 transition-all duration-300 hover:scale-110 hover:text-brand-900 hover:shadow-2xl active:scale-95 cursor-pointer group ${
                 isVisible
                     ? 'opacity-100 translate-y-0 pointer-events-auto'
                     : 'opacity-0 translate-y-4 pointer-events-none'

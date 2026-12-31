@@ -167,10 +167,10 @@ export function PostCard({ post, layout = 'vertical' }: PostCardProps): ReactEle
                         : 'border-b border-slate-100 sm:border-b-0'
                 } ${
                     isHorizontal
-                        ? `aspect-[4/3] sm:aspect-auto sm:h-full sm:w-72 md:w-80${
+                        ? `aspect-[16/10] sm:aspect-auto sm:h-full sm:w-72 md:w-80${
                               !post.coverUrl ? ' sm:border-r sm:border-slate-100' : ''
                           }`
-                        : 'aspect-[4/3] w-full'
+                        : 'aspect-[16/10] sm:aspect-[4/3] w-full'
                 }`}
             >
                 {post.coverUrl ? (
@@ -280,7 +280,7 @@ export function PostCard({ post, layout = 'vertical' }: PostCardProps): ReactEle
                 <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
                     <Link
                         href={`/aktuelles/${post.slug}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 py-1 text-xs font-extrabold uppercase tracking-wide text-brand-700 hover:text-brand-900"
+                        className="inline-flex min-h-11 items-center gap-1.5 py-2 text-xs font-extrabold uppercase tracking-wide text-brand-700 hover:text-brand-900"
                     >
                         Beitrag lesen <span aria-hidden="true">→</span>
                     </Link>

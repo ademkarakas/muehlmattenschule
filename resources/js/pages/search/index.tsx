@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { SearchIcon } from '@/components/search-icon';
 import { SiteLayout } from '@/layouts/site-layout';
 import { Link, router } from '@inertiajs/react';
@@ -125,6 +126,8 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
     return (
         <SiteLayout>
             <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8">
+                <Breadcrumbs />
+
                 <div
                     className={`rounded-2xl sm:rounded-3xl border border-brand-200/80 bg-gradient-to-br from-brand-100/80 via-brand-50 to-brand-100/45 shadow-xs transition-all ${
                         hasActiveQuery ? 'p-5 sm:p-6' : 'p-6 sm:p-9'
@@ -171,7 +174,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
                                 placeholder="Suchbegriff eingeben (z. B. Crosslauf, Betreuung, Ferienplan, Klassenrat)…"
-                                className="w-full rounded-xl border border-slate-200 bg-white pl-11 pr-10 py-3 text-base font-medium text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/15"
+                                className="w-full rounded-xl border border-slate-200 bg-white pl-11 pr-12 py-3 text-base font-medium text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/15"
                             />
                             {searchInput !== '' && (
                                 <button
@@ -179,7 +182,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                     onClick={handleClear}
                                     aria-label="Suche zurücksetzen"
                                     title="Suche zurücksetzen"
-                                    className="absolute right-3 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition"
+                                    className="absolute right-1.5 flex h-10 w-10 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition"
                                 >
                                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -208,7 +211,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                         setSearchInput(topic);
                                         runSearch(topic);
                                     }}
-                                    className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-500/15 hover:bg-brand-100 cursor-pointer transition"
+                                    className="inline-flex min-h-10 items-center rounded-full bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 ring-1 ring-brand-500/15 hover:bg-brand-100 cursor-pointer transition"
                                 >
                                     {topic}
                                 </button>
@@ -236,7 +239,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                         <div
                                             role="tablist"
                                             aria-label="Suchergebnisse filtern"
-                                            className="flex flex-wrap gap-1.5"
+                                            className="-mx-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
                                         >
                                             {filterTabs.map((tab) => {
                                                 const active = activeFilter === tab.key;
@@ -247,7 +250,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                                         role="tab"
                                                         aria-selected={active}
                                                         onClick={() => setActiveFilter(tab.key)}
-                                                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                                                        className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer transition ${
                                                             active
                                                                 ? 'bg-brand-700 text-white shadow-2xs'
                                                                 : 'bg-white text-slate-600 border border-slate-200 hover:border-brand-300 hover:text-brand-800'
@@ -294,7 +297,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                 )}
 
                                 {showSection('pages') && (
-                                    <section className="rounded-2xl bg-white p-6 shadow-xs border border-slate-200/80">
+                                    <section className="rounded-2xl bg-white p-4 sm:p-6 shadow-xs border border-slate-200/80">
                                         <div className="flex items-center gap-2.5 mb-4">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
                                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
@@ -325,7 +328,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                 )}
 
                                 {showSection('posts') && (
-                                    <section className="rounded-2xl bg-white p-6 shadow-xs border border-slate-200/80">
+                                    <section className="rounded-2xl bg-white p-4 sm:p-6 shadow-xs border border-slate-200/80">
                                         <div className="flex items-center gap-2.5 mb-4">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
                                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
@@ -367,7 +370,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                 )}
 
                                 {showSection('downloads') && (
-                                    <section className="rounded-2xl bg-white p-6 shadow-xs border border-slate-200/80">
+                                    <section className="rounded-2xl bg-white p-4 sm:p-6 shadow-xs border border-slate-200/80">
                                         <div className="flex items-center gap-2.5 mb-4">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
                                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
@@ -407,7 +410,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                 )}
 
                                 {showSection('events') && (
-                                    <section className="rounded-2xl bg-white p-6 shadow-xs border border-slate-200/80">
+                                    <section className="rounded-2xl bg-white p-4 sm:p-6 shadow-xs border border-slate-200/80">
                                         <div className="flex items-center gap-2.5 mb-4">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
                                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
@@ -443,7 +446,7 @@ export default function SearchIndex({ query, totalCount, results }: SearchPagePr
                                 )}
 
                                 {showSection('people') && (
-                                    <section className="rounded-2xl bg-white p-6 shadow-xs border border-slate-200/80">
+                                    <section className="rounded-2xl bg-white p-4 sm:p-6 shadow-xs border border-slate-200/80">
                                         <div className="flex items-center gap-2.5 mb-4">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15" aria-hidden="true">
                                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
