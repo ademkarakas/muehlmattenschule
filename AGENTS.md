@@ -5,6 +5,22 @@
 > 2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) – binding technical decisions
 > 3. [`docs/ROADMAP.md`](docs/ROADMAP.md) – checklist of phases (`[x]` done / `[ ]` todo)
 
+## Mandatory Pre-Commit & Pre-Push CI Checklist (NON-NEGOTIABLE)
+
+Before EVERY `git commit` or `git push`, run ALL checks matching `.github/workflows/ci.yml` locally and verify 100% pass:
+
+1. `composer audit` — must report **0 security advisories** (exit code 0).
+2. `npm audit --omit=dev --audit-level=high` — must report **0 high/critical vulnerabilities** (exit code 0).
+3. `npx tsc --noEmit` — must pass with **0 TypeScript errors**.
+4. `npm run build` — must complete the Vite production build cleanly.
+5. `php vendor/bin/pint --test` — must pass with **0 PHP code style violations**.
+6. `php artisan test` — **100% of automated tests** must pass.
+
+**Enforcement rules:**
+- If **any** check fails, fix the issue first and re-run the failing check(s) before committing. **Never** commit or push with a failing or skipped CI check.
+- Note on Windows: `vendor/bin/pint` and `composer audit` require PHP 8.3 with network/readable path access; if a check fails inside a restricted sandbox, re-run it directly rather than skipping it.
+- After every `git push`, verify the triggered GitHub Actions run status (`gh run list --limit 1` / `gh run watch`) when `gh` is available so CI regressions are caught immediately.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
